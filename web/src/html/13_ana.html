@@ -1,0 +1,26 @@
+    <!-- ANALYTICS: one period, and everything on the screen follows it (25_analytics.js). #reportView is the whole screen, so "Export" opens
+         with the same period -->
+    <section class="view" id="v-ana" hidden>
+      <div class="anaview" id="reportView">
+        <div class="head"><div class="grow"><h1>Analytics</h1></div>
+          <button class="btn ghost expbtn" type="button" data-open-export data-export-ds="summary" aria-label="Export this report"><svg class="ico" aria-hidden="true"><use href="#i-dl"/></svg><span>Export</span></button></div>
+        <div class="anaper">
+          <span class="selbox"><label class="visually-hidden" for="rpPer">Period</label><select id="rpPer" class="persel"></select><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
+          <span class="sub" id="rpRange" role="status"></span>
+          <div class="perdates" id="rpCustom" hidden><label for="rpFrom">From<input class="inp" id="rpFrom" type="date" aria-describedby="rpErr"></label><label for="rpTo">To<input class="inp" id="rpTo" type="date" aria-describedby="rpErr"></label></div>
+        </div>
+        <p class="err" id="rpErr" role="alert" hidden></p>
+        <div class="card empty" id="rpNote" hidden></div>
+        <div class="anabody" id="rpBody">
+          <div class="kgrid" id="rpTop"></div>
+          <div class="anagrid">
+            <section class="card" id="anaTime" aria-labelledby="atH"><div class="ch"><h3 id="atH">Sent</h3><span class="sub" id="atSum"></span></div><div class="barchart" id="area"></div></section>
+            <section class="card" aria-labelledby="rgH"><div class="ch"><h3 id="rgH">Also in this period</h3></div><ul class="factlist" id="rpGrid"></ul></section>
+            <section class="card" aria-labelledby="asH"><div class="ch"><h3 id="asH">Where you applied</h3></div><ul class="splitlist" id="srcDonut"></ul></section>
+            <section class="card" aria-labelledby="abH"><div class="ch"><h3 id="abH">Kind of job</h3></div><ul class="splitlist" id="byType"></ul></section>
+            <section class="card wide" id="anaLand" aria-labelledby="alH" hidden><div class="ch"><h3 id="alH">Country</h3></div><ul class="splitlist" id="byLand"></ul></section>
+          </div>
+        </div>
+      </div>
+    </section>
+

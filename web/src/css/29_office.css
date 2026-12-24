@@ -1,0 +1,58 @@
+/* ---------- the picture of the office (45_office.js). Every colour is mixed from the tokens, so it follows light, dark and the look ---------- */
+.ofrooms{display:flex;flex-wrap:wrap;gap:8px;padding:10px;
+  --wd:color-mix(in srgb,var(--orange) 30%,var(--raised));--mn:color-mix(in srgb,var(--paper-ink) 74%,var(--paper));--ch:color-mix(in srgb,var(--paper-ink) 52%,var(--paper));--dk:var(--paper-ink)}
+.ofroom{flex:var(--n) 1 calc(var(--n)*78px + 12px);min-width:0;padding:8px 6px 6px;border-radius:14px;background:color-mix(in srgb,var(--c) 7%,var(--raised))}
+.ofroom h3{font:600 12px/16px var(--f-ui);letter-spacing:0;color:color-mix(in srgb,var(--c-t) 82%,var(--ink));padding:0 6px 2px}
+.ofdesks{display:flex;flex-wrap:wrap;justify-content:center}
+.ofdesk{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 70px;max-width:120px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 2px 6px;border-radius:12px;font:500 12px/14px var(--f-ui);letter-spacing:-.005em;text-align:center;text-wrap:balance;overflow-wrap:anywhere;transition:background-color .15s var(--ease)}
+.ofdesk:hover{background:var(--fill)}
+.ofdesk:focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+.ofdesk svg{width:100%;max-width:104px;height:auto;display:block;overflow:visible}
+.ofdesk>span{min-height:28px;display:flex;align-items:flex-start}
+/* top, left and right side of a box: light, middle, dark */
+.of-fl.of-t{fill:color-mix(in srgb,var(--c) 13%,var(--panel))}
+.of-fl.of-l{fill:color-mix(in srgb,var(--c) 26%,var(--panel))}
+.of-fl.of-r{fill:color-mix(in srgb,var(--c) 36%,var(--panel))}
+.of-w.of-t{fill:var(--wd)}
+.of-w.of-l{fill:color-mix(in srgb,var(--wd) 86%,var(--dk))}
+.of-w.of-r{fill:color-mix(in srgb,var(--wd) 74%,var(--dk))}
+.of-m.of-t{fill:color-mix(in srgb,var(--mn) 80%,var(--paper))}
+.of-m.of-l{fill:var(--mn)}
+.of-m.of-r{fill:color-mix(in srgb,var(--mn) 80%,var(--dk))}
+.of-c.of-t{fill:color-mix(in srgb,var(--ch) 82%,var(--paper))}
+.of-c.of-l{fill:var(--ch)}
+.of-c.of-r{fill:color-mix(in srgb,var(--ch) 80%,var(--dk))}
+.of-po{stroke:var(--ch);stroke-width:3;fill:none}
+.of-sh{fill:color-mix(in srgb,var(--dk) 14%,transparent)}
+.of-k{fill:color-mix(in srgb,var(--paper) 78%,var(--dk))}
+/* the screen: asleep, or lit with moving lines */
+.of-s{fill:color-mix(in srgb,var(--dk) 86%,var(--c))}
+.of-li{stroke:none;fill:none;stroke-width:1.7;stroke-linecap:round}
+.st-work .of-s{fill:color-mix(in srgb,var(--green) 24%,var(--paper))}
+.st-work .of-li{stroke:var(--green-t)}
+/* the sign on the desk: the same icon as in the list */
+.of-b{fill:var(--c)}
+.of-i{stroke:var(--paper);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* the people */
+.of-sh1{fill:var(--c)}
+.of-a{fill:none;stroke:color-mix(in srgb,var(--c) 84%,var(--dk));stroke-width:4.4;stroke-linecap:round}
+.s0 .of-sk{fill:color-mix(in srgb,var(--orange) 34%,var(--paper))}
+.s1 .of-sk{fill:color-mix(in srgb,var(--orange) 46%,color-mix(in srgb,var(--paper-ink) 22%,var(--paper)))}
+.s2 .of-sk{fill:color-mix(in srgb,var(--orange) 40%,color-mix(in srgb,var(--paper-ink) 52%,var(--paper)))}
+.h0 .of-ha{fill:color-mix(in srgb,var(--paper-ink) 88%,var(--orange))}
+.h1 .of-ha{fill:color-mix(in srgb,var(--paper-ink) 62%,var(--orange))}
+.h2 .of-ha{fill:color-mix(in srgb,var(--paper-ink) 34%,var(--orange))}
+.h3 .of-ha{fill:color-mix(in srgb,var(--paper-ink) 50%,var(--paper))}
+.st-off{color:var(--muted)}
+.st-off .of-b{fill:var(--gray)}
+.of-x{fill:var(--badge-red);stroke:var(--panel);stroke-width:2}
+.of-xi{stroke:var(--paper);stroke-width:2.4;stroke-linecap:round}
+/* only a desk that is really working moves, and only while it can be seen */
+.play .st-work .of-a{animation:ofType .3s ease-in-out infinite alternate}
+.play .st-work .of-a2{animation-delay:.15s}
+.play .st-work .of-li path{stroke-dasharray:22;animation:ofLine 2.4s linear infinite}
+.play .st-work .of-li path:nth-child(2){animation-delay:.5s}
+.play .st-work .of-li path:nth-child(3){animation-delay:1s}
+@keyframes ofType{to{transform:translateY(1.5px)}}
+@keyframes ofLine{0%{stroke-dashoffset:22}45%,85%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.play .st-work .of-a,.play .st-work .of-li path{animation:none}}

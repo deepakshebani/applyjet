@@ -1,0 +1,6 @@
+[
+ {"date": "Mon, 14 Dec 2026 09:12:00 +0000", "from": "Talent Team <talent@examplesaas.example>", "subject": "Your application to ExampleSaaS", "body": "Hi, thanks for applying. We would like to schedule a call with you next week. Your code is 482913 for the portal."},
+ {"date": "2026-12-15", "from": "jobalerts-noreply@linkedin.com", "subject": "New jobs for you", "body": "Account Executive roles in Dublin"},
+ {"date": "2026-12-16", "from": "careers@otherco.example", "subject": "Application update", "body": "Unfortunately we have decided not to move forward with your application."},
+ {"date": "2026-12-16", "from": "hello@randomshop.example", "subject": "Sale now on", "body": "Half price shoes"}
+]

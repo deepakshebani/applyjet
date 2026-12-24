@@ -1,0 +1,22 @@
+Sales Development Representative - Pinefield AI, Remote (Ireland)
+Location: Remote, Ireland
+Apply: https://example.com/jobs/pinefield-sdr
+
+About Pinefield AI: We build an AI assistant that answers the phone for dentists and garages.
+
+About the job: You are the first person our customers talk to. You start conversations, find out what a company needs and book meetings for the account executives.
+
+Responsibilities:
+- Prospecting with cold calls, email and LinkedIn Sales Navigator
+- Qualify leads and book demos for the sales team
+- Test outreach and automate follow-up with workflow automation
+- Keep the CRM clean, Salesforce or HubSpot
+
+Requirements:
+- 1+ years as an SDR or BDR in software sales
+- Cold calling and lead generation experience
+- You use AI tools and automation in your work; Python is a plus
+- Good writing and communication
+- English at a professional level
+
+Benefits: remote work, 25 days of holiday, pension.

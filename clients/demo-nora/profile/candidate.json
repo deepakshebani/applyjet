@@ -1,0 +1,118 @@
+{
+ "name": "Nora Byrne",
+ "file_prefix": "Nora-Byrne",
+ "author": "Nora Byrne",
+ "contact": [
+  {
+   "field": "city",
+   "value": "Cork, Ireland"
+  },
+  {
+   "field": "phone",
+   "value": "+353 20 915 0147"
+  },
+  {
+   "field": "email",
+   "value": "nora.byrne@example.com"
+  },
+  {
+   "field": "linkedin",
+   "value": "linkedin.com/in/nora-byrne-example"
+  }
+ ],
+ "contact_separator": "  |  ",
+ "personal": {
+  "prefix": "Ms",
+  "pronouns": "she/her",
+  "nationality": "Irish",
+  "address": "4 Example Quay, Cork, T12 X0X0",
+  "phone_local": "020 915 0147"
+ },
+ "targets": {
+  "roles": [
+   "Digital Marketing Executive",
+   "Content Marketing",
+   "Email Marketing",
+   "Marketing Coordinator"
+  ],
+  "search_keywords": [
+   "digital marketing executive",
+   "content marketing",
+   "email marketing",
+   "marketing coordinator"
+  ],
+  "max_years_required": 4,
+  "avoid_title_words": [
+   "Senior",
+   "Manager",
+   "Head",
+   "Director"
+  ],
+  "avoid_rule": "Skip titles with Senior, Manager, Head or Director",
+  "priority_employers": [
+   "Fernway Software"
+  ]
+ },
+ "locations": {
+  "accept": [
+   "Cork, Ireland",
+   "Dublin (hybrid)",
+   "Remote Ireland"
+  ],
+  "search_place": "Cork",
+  "country_code": "IE"
+ },
+ "min_salary": {
+  "currency": "EUR",
+  "amount": 32000,
+  "period": "year"
+ },
+ "salary_answers": {
+  "Digital marketing": "EUR 34-38k"
+ },
+ "experience": {
+  "years_text": "3+ years",
+  "since": "2022-09",
+  "rule": "Always write 3+ years; the shop job is not counted"
+ },
+ "work_rights": {
+  "status": "Irish citizen",
+  "never_on_resume": true,
+  "skip_if_job_requires": [
+   "a full driving licence"
+  ],
+  "employer_rules": []
+ },
+ "languages": {
+  "fluent": [
+   "English (native)"
+  ],
+  "skip_rule": "Skip any job that needs another business language than English"
+ },
+ "form_answers": {
+  "Authorised to work in Ireland": "Yes",
+  "Requires sponsorship now or in future": "No",
+  "Gender, ethnicity, disability": "Leave blank or 'prefer not to say'",
+  "Driving licence": "No",
+  "Criminal convictions": "No",
+  "18 or over": "Yes",
+  "How did you hear about us": "The real source",
+  "Start date": "4 weeks after an offer",
+  "Notice period": "4 weeks",
+  "Consent checkboxes": "Tick only the required privacy box; leave marketing boxes empty"
+ },
+ "employer_naming": [],
+ "resume_location_rules": {
+  "Ireland": "Cork, Ireland"
+ },
+ "resume_never": [
+  "visa",
+  "work permit",
+  "photo",
+  "date of birth",
+  "marital status",
+  "nationality"
+ ],
+ "soft_skills_ok": true,
+ "approvals": {}
+}

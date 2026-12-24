@@ -1,0 +1,35 @@
+{
+ "enabled": true,
+ "timezone": "Europe/Dublin",
+ "days": [
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri"
+ ],
+ "slots": [
+  {
+   "start": "08:00",
+   "end": "20:00"
+  }
+ ],
+ "daily_target": 3,
+ "weekly_target": 12,
+ "max_per_run": 3,
+ "mode": "prepare",
+ "job_families": [
+  "Marketing",
+  "Content",
+  "SEO"
+ ],
+ "locations": [
+  "Cork",
+  "Dublin",
+  "Remote (Ireland)"
+ ],
+ "remote_ok": true,
+ "min_fit": 60,
+ "pause_until": null,
+ "updated": "2026-12-01T09:00:00+00:00"
+}

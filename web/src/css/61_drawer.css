@@ -1,0 +1,215 @@
+/* ---------- one application (js/21_drawer.js) and the add form (js/22_add.js) ----------
+   A grey sheet with white groups, like Settings on an iPhone; in the dark the groups are the lighter ones.
+   There the text of the soft buttons and tags (--a-ghost) is a bit lighter too, so it stays easy to read on them. */
+.drawer,.modal:has(#addForm){--dw-bg:var(--raised);--dw-card:var(--panel);background:var(--dw-bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.drawer,.modal:has(#addForm)){--dw-bg:var(--panel);--dw-card:var(--raised);--a-ghost:color-mix(in srgb,var(--a-t) 70%,var(--ink))}}
+:root[data-theme="dark"] :is(.drawer,.modal:has(#addForm)){--dw-bg:var(--panel);--dw-card:var(--raised);--a-ghost:color-mix(in srgb,var(--a-t) 70%,var(--ink))}
+:is(.drawer,.modal:has(#addForm)) .grp-b{background:var(--dw-card);box-shadow:none}
+
+/* the page behind stays where it is; --sbw (js/21_drawer.js) keeps the room of its scroll bar, so nothing jumps */
+html:has(.drawer.on,.modal.on){overflow:hidden;padding-right:var(--sbw,0px)}
+/* a window on top of the drawer dims the drawer as well */
+body:has(.drawer.on):has(.modal.on) .scrim{z-index:52}
+/* messages: low on a phone, because the drawer covers the tab bar, and clear of the Save bar */
+@media (max-width:860px){body:has(.drawer.on):not(:has(.modal.on)) .toasts{bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
+body:has(.drawer.on .dwsave:not([hidden])) .toasts{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+
+/* head */
+.dh{flex:none;display:flex;gap:12px;align-items:flex-start;padding:16px 14px 12px 20px;border-bottom:.5px solid transparent;position:relative;transition:border-color .2s var(--ease)}
+.drawer.scrolled .dh{border-bottom-color:var(--sep)}
+.dh .g{flex:1;min-width:0}
+.dh .av{width:42px;height:42px;font-size:16px;margin-top:2px}
+.dh h2{font:700 22px/27px var(--f-display);letter-spacing:-.024em;overflow-wrap:anywhere;outline:none}
+.dh .dw-marks{display:block;margin-top:2px;font:400 13px/18px var(--f-ui);color:var(--muted);overflow-wrap:anywhere}
+/* the head stays on screen, so a very long name is cut here; the Job group below has all of it */
+.dh h2,.dh .sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.dh h2.long{font-size:18px;line-height:23px}
+.dh .sub{font-size:15px;line-height:20px;margin-top:2px;overflow-wrap:anywhere;-webkit-line-clamp:2;line-clamp:2}
+
+/* the part that scrolls */
+.db{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:2px 16px calc(28px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;scroll-padding:20px 0 80px}
+.db>*{flex:none}
+.db>:empty{display:none}
+#dwTop{display:flex;flex-direction:column;gap:10px}
+.dwtop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.dwtags{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.dwtags .tag{font-size:13px;line-height:18px;padding:3px 9px;max-width:100%}
+.dwtags .src{background:var(--fill);color:var(--ink);display:block;overflow:hidden;text-overflow:ellipsis}
+.dwc{background:var(--dw-card);border-radius:var(--r);padding:12px 16px 14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.dwc-h{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.dwc-h h3{font:600 17px/22px var(--f-display);letter-spacing:-.022em}
+.dwinfo{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0;color:var(--muted);font-size:14px;line-height:19px}
+.dwinfo[hidden]{display:none}
+.dwinfo>.ico{width:18px;height:18px}
+.dwinfo>span{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.dwinfo.warn{background:var(--warn-soft);color:var(--warn-t);border-radius:var(--r-row);padding:10px 12px}
+
+/* stages: a line with a dot for each; sideways when they don't fit */
+.dws{list-style:none;margin:0 -16px -6px;padding:4px 12px 6px;display:flex;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+.dws::-webkit-scrollbar{display:none}
+.dws li{flex:1 0 64px;min-width:0;position:relative}
+/* seven steps or more go sideways on a phone anyway, so each one gets more room */
+.dws li:first-child:nth-last-child(n+7),.dws li:first-child:nth-last-child(n+7)~li{flex-basis:76px}
+.dws li+li::before{content:"";position:absolute;top:18px;left:calc(-50% + 16px);width:calc(100% - 32px);height:2px;border-radius:1px;background:var(--sep)}
+.dws li.done+li::before{background:var(--c)}
+.stp{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;min-height:66px;padding:8px 2px 4px;text-align:center;border-radius:12px;position:relative}
+button.stp{cursor:pointer}
+button.stp:hover:not(:disabled){background:var(--fill)}
+button.stp:disabled{cursor:default}
+.stp:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.stp .sd{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--ios-label-3)}
+.stp .ico{width:13px;height:13px;stroke-width:3}
+.dws .done .sd{background:var(--c-s);color:var(--c-t);box-shadow:none}
+.dws .now .sd{box-shadow:inset 0 0 0 7px var(--c),0 0 0 4px var(--c-s)}
+.dws .end .sd{background:var(--c-s);color:var(--c-t);box-shadow:0 0 0 1.5px var(--c)}
+.stp .nm{font:500 12px/15px var(--f-ui);letter-spacing:-.01em;color:var(--muted);width:calc(100% + 6px);margin-inline:-3px;overflow-wrap:break-word;hyphens:auto}
+.dws :is(.now,.end) .nm{font-weight:700;color:var(--ink)}
+.stp .dy{font:400 12px/14px var(--f-ui);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stp .dy:empty{display:none}
+
+/* the next step */
+#dwNext{background:color-mix(in srgb,var(--c) 8%,var(--dw-card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 24%,transparent);gap:12px;padding-top:14px}
+.dwn{display:flex;gap:12px;align-items:flex-start}
+.dwn .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--c-s);color:var(--c-t)}
+.dwn .g{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dwn .k{font:600 13px/17px var(--f-ui);color:var(--muted)}
+.dwn h3{font:700 19px/24px var(--f-display);letter-spacing:-.022em;overflow-wrap:anywhere;outline:none}
+.dwn .fold{font-size:15px;line-height:20px}
+.dwfacts{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px 16px}
+.dwfacts dt{font-size:13px;line-height:17px;color:var(--muted)}
+.dwfacts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.dwacts,.dwbtns{display:flex;flex-wrap:wrap;gap:8px}
+.dwacts:empty,.dwbtns:empty{display:none}
+
+/* timeline */
+#dNoteForm .lbl{margin-bottom:4px}
+.dwadd{display:flex;gap:8px;align-items:flex-end}
+.dwadd textarea{flex:1;min-width:0}
+.dwadd .btn{min-height:44px}
+.dwt{list-style:none;margin:6px 0 0;padding:0}
+.dwt li{position:relative;padding:0 0 14px 24px}
+.dwt li:last-child{padding-bottom:2px}
+.dwt li::before{content:"";position:absolute;left:3px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.dwt li.next::before{background:none;box-shadow:inset 0 0 0 2.5px var(--c)}
+.dwt li::after{content:"";position:absolute;left:7px;top:19px;bottom:-1px;width:2px;border-radius:1px;background:var(--sep)}
+.dwt li:last-child::after{display:none}
+.dwt .r{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.dwt b{font:600 15px/20px var(--f-ui);min-width:0;overflow-wrap:anywhere}
+.dwt time{flex:none;font-size:13px;line-height:18px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dwt .s,.dwt .fold{font-size:14px;line-height:19px;color:var(--muted);overflow-wrap:anywhere}
+.dwt .late :is(time,.r+.s){color:var(--bad-t);font-weight:600}
+.dwt a.s{display:inline-flex;align-items:center;min-height:32px;color:var(--a-t);font-weight:600}
+.dwt li>.btn{margin-top:6px}
+
+/* folded groups */
+.dwg>summary{list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+.dwg>summary::-webkit-details-marker{display:none}
+.dwg>summary:hover{background:var(--fill)}
+.dwg>summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:12px}
+.dwg>summary .lab{flex:1 0 auto}
+.dwg>summary .val{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400;font-size:15px}
+.dwg>summary .chev{transition:transform .2s var(--ease)}
+.dwg[open]>summary .chev{transform:rotate(90deg)}
+.dwg[open]>summary .val{display:none}
+.dwg+.dwg{position:relative}
+.dwg+.dwg::before{content:"";position:absolute;left:58px;right:0;top:0;border-top:.5px solid var(--sep);z-index:1}
+.dwg-b{position:relative;padding-bottom:6px}
+.dwg-b::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+.dwg-b .dwbtns{padding:8px 16px 10px}
+
+/* a row with a box: name on the left, the box takes the rest */
+.dwf{flex-wrap:wrap;gap:0 10px;min-height:48px;padding-block:4px}
+.dwf[hidden]{display:none}
+.dwf .lab{flex:0 0 112px;font-size:15px;line-height:20px;color:var(--muted);overflow-wrap:anywhere}
+.dwf .val{flex:1;min-width:0;text-align:left;color:var(--c-t,var(--ink));white-space:normal;overflow-wrap:anywhere;padding-left:8px}
+.dwf .tinp{flex:1 1 0;min-width:0;min-height:40px;background:none;padding:0 8px;font-weight:400;text-align:left;text-overflow:ellipsis}
+.dwf .tinp:hover:not(:disabled){background:var(--fill)}
+.dwf .tinp[data-empty],#addForm .tinp{background:var(--fill)}
+.dwf .tinp[data-empty]:not(:focus)::-webkit-datetime-edit{opacity:0}
+.dwf .tinp[type=number]{appearance:textfield;-moz-appearance:textfield}
+.dwf .tinp[type=number]::-webkit-inner-spin-button,.dwf .tinp[type=number]::-webkit-outer-spin-button{appearance:none;-webkit-appearance:none;margin:0}
+.dwf .tinp::-webkit-date-and-time-value{text-align:left}
+.dwf .selw{flex:1 1 0;max-width:none;color:var(--ink)}
+.dwf .selw .sel{width:100%;min-height:40px;font-weight:400;text-align:left;text-align-last:left}
+.dwf .selw .sel:hover:not(:disabled){background:var(--fill)}
+.dwf .selw .ico{color:var(--muted);right:6px}
+.dwf [aria-invalid=true]{box-shadow:inset 0 0 0 1.5px var(--bad)}
+.dwf .err{flex:1 0 100%;margin:2px 0 6px;padding-left:130px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.dwf .err[hidden]{display:none}
+.dwf .err.hint{color:var(--muted)}
+.dwf.yn .lab{flex:1}
+.dwf.tall{flex-direction:column;align-items:stretch;gap:4px;padding-block:10px}
+.dwf.tall .lab{flex:none}
+.dwf.tall .err{padding-left:8px}
+.dwmini{all:unset;box-sizing:border-box;cursor:pointer;width:40px;height:40px;margin-right:-8px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--a-t)}
+.dwmini[hidden]{display:none}
+.dwmini:hover{background:var(--fill)}
+.dwmini:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.dwmini .ico{width:17px;height:17px}
+/* text boxes grow with their text: no second scroll area under the finger or the wheel */
+:is(.drawer,#addForm) textarea.inp{field-sizing:content;resize:none;overflow:hidden;width:100%;min-height:44px;font-size:15px;line-height:20px;padding-block:11px}
+:is(.drawer,#addForm) .dwf.tall textarea.inp{min-height:64px;background:var(--fill)}
+.dwjd{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px 10px}
+.dwjd[hidden]{display:none}
+.dwjd::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+.dwjd .lab{font-size:15px;line-height:20px;color:var(--muted)}
+.dwjd .fold{font-size:14px;line-height:20px;width:100%}
+.dwjd .sub{margin:0}
+#dwJdE .dwf::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+/* view only: the text stays readable */
+.drawer :is(.tinp,.sel,.inp):disabled{opacity:1;-webkit-text-fill-color:currentColor;cursor:default}
+.drawer .switch:disabled{opacity:.6}
+
+/* Save bar */
+.dwsave{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--dw-card);border-top:.5px solid var(--sep)}
+.dwsave[hidden]{display:none}
+.dwsave .t{flex:1 1 150px;min-width:0;margin:0;font-size:15px;line-height:20px;overflow-wrap:anywhere}
+
+/* add form */
+.modal:has(#addForm){padding-bottom:0}
+.modal:has(#addForm) .mh{position:sticky;top:0;z-index:2;background:var(--dw-bg);padding:14px 14px 8px 20px}
+#addForm{padding:4px 16px 0;gap:12px}
+#a-dup:empty{display:none}
+#a-fail{margin:0}
+.dwfoot{display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;z-index:1;margin:0 -16px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--dw-bg)}
+
+@media (max-width:860px){
+  .drawer{top:calc(env(safe-area-inset-top,0px) + 10px);height:auto;max-height:none}
+  .drawer::before{content:none}
+  /* the handle belongs to the head: pull it down to close */
+  .dh{padding:20px 10px 10px 18px;touch-action:none}
+  .dh::before{content:"";position:absolute;left:50%;top:8px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:var(--ios-label-3)}
+  .db{padding-inline:12px;gap:12px}
+  .dwc{padding-inline:14px}
+  .dws{margin-inline:-14px;padding-inline:8px}
+  .stp{min-height:70px}
+  .dwacts .btn,.dwfoot .btn,.dwsave .btn{flex:1 1 auto}
+  .dwacts .btn.ghost{padding-inline:12px}
+  .dwacts .btn:not(.ghost):nth-last-child(n+3){flex-basis:100%}
+  .dwsave{padding-inline:12px}
+  .dwsave.ask .t{flex-basis:100%}
+  body:has(.drawer.on .dwsave.ask) .toasts{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+  .dwf{min-height:52px}
+  .dwf :is(.tinp,.selw .sel),.dwmini{min-height:44px}
+  .dwmini{width:44px;height:44px}
+  .dwf .lab{flex-basis:100px}
+  .dwf .err{padding-left:118px}
+  .dwt a.s{min-height:44px}
+  .modal:has(#addForm){border-width:.5px 0 0}
+  :is(.drawer,#addForm) textarea.inp{font-size:16px}
+}
+/* very narrow, or large text on a small phone: the name goes above the box */
+@media (max-width:340px){
+  .dwf:not(.yn){flex-direction:row;row-gap:0;padding-top:8px}
+  .dwf:not(.yn,.tall) .lab{flex:1 0 100%}
+  .dwf .err{padding-left:8px}
+}
+@media (pointer:coarse){
+  .dwmini,.dh .iconbtn,.modal:has(#addForm) .mh .iconbtn{width:44px;height:44px}
+  .dwf :is(.tinp,.selw .sel){min-height:44px}
+}
+/* Customize > Look: compact */
+html[data-density="compact"] .db{gap:9px}
+html[data-density="compact"] .dwc{padding-block:9px 11px;gap:6px}
+html[data-density="compact"] .dwt li{padding-bottom:9px}
+@media (min-width:341px){html[data-density="compact"] .dwf:not(.tall){min-height:44px;padding-block:1px}}

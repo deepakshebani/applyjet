@@ -1,0 +1,89 @@
+/* ---------- analytics (25_analytics.js): the period, the bars, the lists. The number boxes (.kbox) are in 61_dash.css ---------- */
+.anaview,.anabody{display:flex;flex-direction:column;gap:16px;min-width:0}
+.anabody[hidden]{display:none}
+.anaper{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.anaper .sub{font-size:15px;line-height:20px}
+.selbox{position:relative;display:inline-flex;align-items:center;min-width:0}
+.selbox .ico{position:absolute;right:13px;width:14px;height:14px;stroke-width:2.4;transform:rotate(90deg);color:var(--a-ghost);pointer-events:none}
+.persel{appearance:none;-webkit-appearance:none;border:0;min-height:40px;padding:0 34px 0 16px;border-radius:999px;background:var(--a-soft);color:var(--a-ghost);font:600 15px/20px var(--f-ui);letter-spacing:-.016em;cursor:pointer}
+.persel option{background:var(--panel);color:var(--ink)}
+.persel:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.perdates{display:flex;flex-wrap:wrap;gap:8px 12px}
+.perdates[hidden]{display:none}
+.perdates label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.perdates .inp{width:auto;min-width:150px;color:var(--ink)}
+.anaview .err{margin:0}
+
+.anagrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.anagrid>.card{height:100%}
+.anagrid>.wide{grid-column:1/-1}
+.anagrid>[hidden]{display:none}
+/* bars. --v = how high, from 0 to 1. A column is one button from the top to its label, so it is easy to hit */
+.barchart{--h:168px;--lab:24px;min-width:0;margin-top:auto}
+.bplot{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding-top:22px}
+.bplot.many{padding-left:30px}
+.bcol{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;min-width:0;border-radius:8px}
+.bcol:disabled{cursor:default}
+.bbar{height:var(--h);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;border-bottom:1px solid var(--line)}
+.bbar i{width:min(24px,64%);height:calc(var(--v)*var(--h));flex:none;border-radius:4px 4px 0 0;background:var(--a-pop)}
+.bbar b{font:600 13px/16px var(--f-ui);position:relative;z-index:2;padding:0 3px;border-radius:4px;background:var(--panel);margin-top:-19px}
+.bcol:disabled .bbar b{color:var(--muted);font-weight:400}
+.bcol.met .bbar i{background:var(--green)}
+/* days of the same week that are not in the period: only there to compare with */
+.bcol.out .bbar :is(i,b){opacity:.35}
+.blab{height:var(--lab);font:500 12px/24px var(--f-ui);letter-spacing:0;color:var(--muted);text-align:center;white-space:nowrap}
+.bcol.now .blab{color:var(--ink);font-weight:700}
+@media (hover:hover){.bcol:hover:not(:disabled){background:var(--fill)}}
+@media (hover:hover){.bcol:hover:not(:disabled) .bbar b{background:none}}
+.bcol:focus-visible{outline:2px solid var(--blue);outline-offset:0}
+.many .blab{overflow:visible;width:0;align-self:center;display:flex;justify-content:center}
+/* the goal: a dashed line, named above the chart with the same dashes (as on the Today card) */
+.bgoal{position:absolute;left:0;right:0;bottom:calc(var(--lab) + var(--v)*var(--h));border-top:2px dashed var(--orange);z-index:1;pointer-events:none}
+.many .bgoal{left:30px}
+.goalkey{display:inline-block;width:16px;border-top:2px dashed var(--orange);vertical-align:4px;margin-right:6px}
+.bgrid{position:absolute;left:0;right:0;bottom:calc(var(--lab) + var(--v)*var(--h));border-top:1px solid var(--line);pointer-events:none}
+.bgrid b{position:absolute;left:0;top:-8px;padding-right:4px;background:var(--panel);font:500 12px/16px var(--f-ui);color:var(--muted)}
+/* under the mouse or the keyboard: the number, the dates, and the days of a week */
+.btip{display:none;position:absolute;left:50%;bottom:calc(100% - 18px);transform:translateX(-50%);z-index:5;width:max-content;max-width:240px;padding:7px 11px;border-radius:10px;background:var(--hud);color:var(--hud-ink);font:500 13px/17px var(--f-ui);text-align:center;pointer-events:none}
+.btip.l{left:0;transform:none}
+.btip.r{left:auto;right:0;transform:none}
+.btip b{display:block;font-size:14px}
+.btip small{display:block;font-size:12px;margin-top:2px}
+@media (hover:hover){.bcol:hover .btip{display:block}}
+.bcol:focus-visible .btip{display:block}
+
+/* one line for each number, and one for each source or kind of job */
+.factlist,.splitlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.factlist li+li{border-top:.5px solid var(--sep)}
+.factrow,.splitrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 0;min-width:0}
+.factrow span{flex:1;min-width:0}
+.factrow b{font-weight:600;white-space:nowrap}
+.factrow .chev{width:13px;height:13px;color:var(--ios-label-3);stroke-width:2.6}
+div.factrow{padding-right:21px}
+button.factrow,.splitrow{cursor:pointer}
+@media (hover:hover){button.factrow:hover span,.splitrow:hover .t{color:var(--a-t)}}
+.factrow:focus-visible,.splitrow:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:8px}
+.splitrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:8px 0}
+.splitrow .t{font-weight:600;overflow-wrap:anywhere}
+.splitrow .s{font-size:14px;line-height:19px;color:var(--muted)}
+.sbar{grid-column:1/-1;height:8px}
+.sbar i{display:block;height:100%;border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--a-pop) 28%,var(--panel));overflow:hidden}
+.sbar i i{background:var(--a-pop);border-radius:0}
+.splitlist .morerow{list-style:none}
+/* beside the list of numbers the bars may be as high as that list */
+@media (min-width:1181px){.barchart{--h:262px}}
+@media (max-width:1180px){.anagrid>:is(#anaTime,#anaTime+.card){grid-column:1/-1}}
+@media (min-width:861px) and (max-width:1180px){.factlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}.factlist li+li:nth-child(2){border-top:0}}
+@media (max-width:860px){
+  .anaview,.anabody,.anagrid{gap:12px}
+  .anagrid{grid-template-columns:minmax(0,1fr)}
+  .persel{min-height:44px;font-size:16px}
+  .perdates{width:100%}
+  .perdates label{flex:1 1 140px;flex-direction:column;align-items:stretch;gap:4px}
+  .perdates .inp{width:100%;min-width:0}
+  .factrow{min-height:44px}
+  .splitrow{min-height:52px}
+  /* seven days have to fit with 44 px each */
+  .barchart{--h:150px;margin-inline:-8px}
+}
+@media (max-width:359px){#anaTime{margin-inline:calc(-1*var(--gutter));padding-inline:4px;border-radius:0}#anaTime .ch{padding-inline:12px}.barchart{margin-inline:0}}

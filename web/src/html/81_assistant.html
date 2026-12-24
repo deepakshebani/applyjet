@@ -1,0 +1,11 @@
+<!-- ASSISTANT: the round button and the chat window (31_assistant.js) -->
+<button type="button" class="as-btn" id="edgeH" aria-label="Open the assistant" aria-haspopup="dialog" aria-expanded="false" aria-controls="edgeP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c5 0 9 3.2 9 7.3s-4 7.3-9 7.3c-.9 0-1.8-.1-2.6-.3L5 20.5l.9-3.5C4.1 15.7 3 13.6 3 11.3 3 7.2 7 4 12 4Z"/></svg></button>
+<div class="as-scrim" id="edgeScrim"></div>
+<section class="edge-p" id="edgeP" role="dialog" aria-labelledby="edgeT" inert>
+  <div class="as-top" id="asTop"><div class="grabber" aria-hidden="true"></div><h2 id="edgeT" tabindex="-1">Assistant</h2>
+    <button type="button" class="btn ghost sm" id="edgeNew" data-act="as-new" hidden>New chat</button>
+    <button type="button" class="ib2 edge-x" id="edgeX" data-act="as-close" aria-label="Close the assistant"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="as-msgs" id="edgeMsgs" role="log" aria-label="Chat" tabindex="0"></div>
+  <form class="as-form" id="edgeF"><label class="ag-visually-hidden" for="edgeIn">Your question</label><textarea class="inp" id="edgeIn" rows="1" maxlength="8000" placeholder="Ask the assistant" autocomplete="off" enterkeyhint="send"></textarea><button type="submit" class="as-go" id="edgeGo" aria-label="Send"></button></form>
+  <div class="as-sug" id="edgeSug" role="group" aria-label="Suggestions"></div>
+</section>

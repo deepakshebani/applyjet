@@ -1,0 +1,53 @@
+{
+ "_about": "Alex Morgan is made up. Your own profile goes into profile/ (start from profile.template/).",
+ "name": "Alex Morgan",
+ "file_prefix": "Alex-Morgan",
+ "author": "Alex Morgan",
+ "headline": "Account Executive",
+ "blurb": "SaaS sales in Dublin, 5+ years",
+ "contact": [
+  {"field": "city", "value": "Dublin, Ireland"},
+  {"field": "phone", "value": "+353 1 555 0142"},
+  {"field": "email", "value": "alex.morgan@example.com"},
+  {"field": "linkedin", "value": "linkedin.com/in/alex-morgan-example"}
+ ],
+ "contact_separator": "  |  ",
+ "personal": {"pronouns": "they/them", "address": "1 Example Street, Dublin", "phone_local": "01 555 0142"},
+ "targets": {
+  "built_in_search": true,
+  "roles": ["Account Executive", "Account Manager", "Sales Development Representative"],
+  "search_keywords": ["account executive", "account manager", "sales development", "business development"],
+  "max_years_required": 5,
+  "avoid_title_words": ["Senior", "Lead", "Head", "Director", "VP"],
+  "avoid_rule": "Skip titles with Senior, Lead, Head, Director or VP"
+ },
+ "locations": {"accept": ["Dublin, Ireland", "Remote (Ireland)"], "search_place": "Dublin", "country_code": "IE"},
+ "schedule": {"places": ["Dublin, Ireland"], "way": "any"},
+ "rights": [
+  {"cc": "IE", "may": true, "sponsor": false, "citizen": false, "note": ""},
+  {"cc": "GB", "may": true, "sponsor": false, "citizen": false, "note": ""},
+  {"cc": "*", "may": false, "sponsor": true, "citizen": false, "note": ""}
+ ],
+ "relocate": false,
+ "min_salary": {"currency": "EUR", "amount": 45000, "period": "year"},
+ "salary_answers": {"Account Executive": "EUR 50-60k"},
+ "experience": {"years_text": "5+ years", "since": "2020-09", "rule": "Always write 5+ years"},
+ "work_rights": {"status": "May work in Ireland, needs no sponsor", "never_on_resume": true, "skip_if_job_requires": ["a full driving licence"], "employer_rules": []},
+ "languages": {"fluent": ["English (native)"], "skip_rule": "Skip any job that needs another business language than English"},
+ "form_answers": {
+  "Authorised to work in Ireland": "Yes",
+  "Requires sponsorship now or in future": "No",
+  "Gender, ethnicity, disability": "Leave blank or 'prefer not to say'",
+  "Driving licence": "No",
+  "18 or over": "Yes",
+  "How did you hear about us": "The real source",
+  "Start date": "4 weeks after an offer",
+  "Notice period": "4 weeks",
+  "Consent checkboxes": "Tick only the required privacy box; leave marketing boxes empty"
+ },
+ "employer_naming": [],
+ "resume_location_rules": {"Ireland": "Dublin, Ireland"},
+ "resume_never": ["visa", "work permit", "photo", "date of birth", "marital status", "nationality"],
+ "soft_skills_ok": true,
+ "approvals": {}
+}

@@ -1,0 +1,6 @@
+[
+ {"company": "ExampleSaaS", "title": "Sales Development Representative", "url": "https://jobs.lever.co/examplesaas/11111111-2222-3333-4444-555555555555", "location": "Dublin, Ireland", "source": "web search"},
+ {"company": "BigCo", "title": "Senior Enterprise Account Executive", "url": "https://job-boards.greenhouse.io/bigco/jobs/123456", "location": "Dublin"},
+ {"company": "FarAway Inc", "title": "Account Executive", "url": "https://example.com/jobs/1", "location": "Austin, TX"},
+ {"company": "No Url Ltd", "title": "Account Manager"}
+]

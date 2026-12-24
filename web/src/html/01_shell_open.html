@@ -1,0 +1,25 @@
+<!-- the frame around every screen: menu on the left (a computer), bar on top with search, notifications and look. The menu is drawn by 12_nav.js -->
+<div class="app">
+  <aside class="side" aria-label="Main">
+    <div class="brand"><span class="logo"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>ApplyJet<small>Apply, track, follow up</small></span></div>
+    <nav class="nav" id="nav" aria-label="Screens"></nav>
+    <nav class="nav nav2" id="nav2" aria-label="Customize, export and links"></nav>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <span class="navtitle" id="navTitle" aria-hidden="true"></span>
+      <div class="search" id="qBox" role="search">
+        <label class="qlab" for="q"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></label>
+        <input id="q" type="text" inputmode="search" enterkeyhint="search" placeholder="Search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" aria-label="Search ApplyJet" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results">
+        <span class="kbd" id="qKey" aria-hidden="true">Ctrl K</span>
+        <button class="qx" type="button" id="qx" aria-label="Clear search" hidden><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <div class="results" id="results" role="listbox" aria-label="Search results" hidden></div>
+      </div>
+      <div class="bellbox"><button class="iconbtn" id="bell" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="bellPop"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg><span class="dotn" id="bellDot" hidden></span></button>
+        <div class="pop" id="bellPop" role="region" aria-labelledby="bellH" hidden></div></div>
+      <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch light or dark" title="Light or dark"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button class="me" type="button" data-act="who" aria-label="Who you work for, and your profile"><span class="av" id="meAv" style="background:var(--a)" aria-hidden="true"></span><span class="who"><b id="meName"></b><small id="meRole"></small></span></button>
+    </header>
+    <div class="forbar" id="forBar" role="status" hidden><span>Working for <b id="forName"></b></span><button type="button" data-act="cl-open" data-arg="">Back to you</button></div>
+

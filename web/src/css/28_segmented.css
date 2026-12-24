@@ -1,0 +1,11 @@
+/* segmented controls */
+.segm,.seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px;max-width:100%}
+.segm button,.seg button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border-radius:7px;font:500 14px/18px var(--f-ui);letter-spacing:-.01em;color:var(--ink);text-align:center;transition:background-color .25s var(--ease),box-shadow .25s var(--ease)}
+.segm button:hover,.seg button:hover{background:color-mix(in srgb,var(--panel) 40%,transparent)}
+.segm button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--panel);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+:root[data-theme="dark"] :is(.segm,.seg) button[aria-pressed="true"]{background:#636366}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.segm,.seg) button[aria-pressed="true"]{background:#636366}}
+.segm button:focus-visible,.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.agmode{display:flex;flex-direction:column;gap:16px}
+.agmode[hidden]{display:none}
+

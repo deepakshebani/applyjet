@@ -1,0 +1,5982 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "ApplyJet",
+  "version": "3",
+  "description": "Clients, their job applications and everything around them. Every record has id, rev (counts its changes, also in the ETag), created and updated."
+ },
+ "servers": [
+  {
+   "url": "http://127.0.0.1:8846"
+  }
+ ],
+ "security": [
+  {
+   "key": []
+  }
+ ],
+ "paths": {
+  "/v1/health": {
+   "get": {
+    "operationId": "health",
+    "summary": "Is the API running? Needs no key",
+    "tags": [
+     "ApplyJet"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "ok": {
+           "type": "boolean"
+          },
+          "app": {
+           "type": "string"
+          },
+          "version": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/openapi.json": {
+   "get": {
+    "operationId": "openapi",
+    "summary": "This description. Needs no key",
+    "tags": [
+     "ApplyJet"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/v1/clients": {
+   "get": {
+    "operationId": "clients",
+    "summary": "The clients, page by page",
+    "tags": [
+     "Clients"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/clients"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_client",
+    "summary": "Add a client. Without an id it gets one made from the name",
+    "tags": [
+     "Clients"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/clients"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/clients"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}": {
+   "get": {
+    "operationId": "client",
+    "summary": "The record of one client",
+    "tags": [
+     "Clients"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/clients"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_client",
+    "summary": "Change fields of the record; null clears one",
+    "tags": [
+     "Clients"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/clients"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_client",
+    "summary": "Delete a client and everything about them, for good",
+    "tags": [
+     "Clients"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "deleted": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "integer"
+           }
+          },
+          "left": {
+           "type": "string",
+           "description": "What is still there, and how to delete it."
+          }
+         },
+         "required": [
+          "deleted"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/export": {
+   "get": {
+    "operationId": "export",
+    "summary": "Everything of one client in one file",
+    "tags": [
+     "Clients"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/applications": {
+   "get": {
+    "operationId": "list_applications",
+    "summary": "Applications: page by page",
+    "tags": [
+     "Applications"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/applications"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_applications",
+    "summary": "Applications: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Applications"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/applications"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/applications"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/resumes": {
+   "get": {
+    "operationId": "list_resumes",
+    "summary": "Resumes: page by page",
+    "tags": [
+     "Resumes"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/resumes"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_resumes",
+    "summary": "Resumes: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Resumes"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/resumes"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/resumes"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/contacts": {
+   "get": {
+    "operationId": "list_contacts",
+    "summary": "People: page by page",
+    "tags": [
+     "People"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/contacts"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_contacts",
+    "summary": "People: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "People"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/contacts"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/contacts"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/outreach": {
+   "get": {
+    "operationId": "list_outreach",
+    "summary": "Messages: page by page",
+    "tags": [
+     "Messages"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/outreach"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_outreach",
+    "summary": "Messages: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Messages"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/outreach"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/outreach"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/projects": {
+   "get": {
+    "operationId": "list_projects",
+    "summary": "Projects: page by page",
+    "tags": [
+     "Projects"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/projects"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_projects",
+    "summary": "Projects: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Projects"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/projects"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/projects"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/answers": {
+   "get": {
+    "operationId": "list_answers",
+    "summary": "Standard answers: page by page",
+    "tags": [
+     "Standard answers"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/answers"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_answers",
+    "summary": "Standard answers: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Standard answers"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/answers"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/answers"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/files": {
+   "get": {
+    "operationId": "list_files",
+    "summary": "Files: page by page",
+    "tags": [
+     "Files"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/files"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_files",
+    "summary": "Files: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Files"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/files"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/files"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/inspirations": {
+   "get": {
+    "operationId": "list_inspirations",
+    "summary": "Resumes to learn from: page by page",
+    "tags": [
+     "Resumes to learn from"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/inspirations"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_inspirations",
+    "summary": "Resumes to learn from: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Resumes to learn from"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/inspirations"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/inspirations"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/settings": {
+   "get": {
+    "operationId": "list_settings",
+    "summary": "Settings: page by page",
+    "tags": [
+     "Settings"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/settings"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_settings",
+    "summary": "Settings: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Settings"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/settings"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/settings"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/config": {
+   "get": {
+    "operationId": "list_config",
+    "summary": "Changes made in Customize: page by page",
+    "tags": [
+     "Changes made in Customize"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/config"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_config",
+    "summary": "Changes made in Customize: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Changes made in Customize"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/config"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/config"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/requests": {
+   "get": {
+    "operationId": "list_requests",
+    "summary": "Requests: page by page",
+    "tags": [
+     "Requests"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/requests"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_requests",
+    "summary": "Requests: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Requests"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/requests"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/requests"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/agent_runs": {
+   "get": {
+    "operationId": "list_agent_runs",
+    "summary": "Agent runs: page by page",
+    "tags": [
+     "Agent runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/agent_runs"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_agent_runs",
+    "summary": "Agent runs: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Agent runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/agent_runs"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/agent_runs"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/agent_events": {
+   "get": {
+    "operationId": "list_agent_events",
+    "summary": "Agent events: page by page",
+    "tags": [
+     "Agent events"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/agent_events"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_agent_events",
+    "summary": "Agent events: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Agent events"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/agent_events"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/agent_events"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/cloud_runs": {
+   "get": {
+    "operationId": "list_cloud_runs",
+    "summary": "Cloud runs: page by page",
+    "tags": [
+     "Cloud runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/cloud_runs"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_cloud_runs",
+    "summary": "Cloud runs: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Cloud runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/cloud_runs"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/cloud_runs"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/workflow": {
+   "get": {
+    "operationId": "list_workflow",
+    "summary": "Workflow text: page by page",
+    "tags": [
+     "Workflow text"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/cursor"
+     },
+     {
+      "$ref": "#/components/parameters/updated_since"
+     },
+     {
+      "$ref": "#/components/parameters/sort"
+     },
+     {
+      "$ref": "#/components/parameters/where"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/workflow"
+           }
+          },
+          "next": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "add_workflow",
+    "summary": "Workflow text: add one. 409 with its id when the same one is there already",
+    "tags": [
+     "Workflow text"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/workflow"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/workflow"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/applications/{id}": {
+   "get": {
+    "operationId": "get_applications",
+    "summary": "Applications: read one",
+    "tags": [
+     "Applications"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/applications"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_applications",
+    "summary": "Applications: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Applications"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/applications"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/applications"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_applications",
+    "summary": "Applications: change fields; null clears one",
+    "tags": [
+     "Applications"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/applications"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_applications",
+    "summary": "Applications: delete one",
+    "tags": [
+     "Applications"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/resumes/{id}": {
+   "get": {
+    "operationId": "get_resumes",
+    "summary": "Resumes: read one",
+    "tags": [
+     "Resumes"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/resumes"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_resumes",
+    "summary": "Resumes: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Resumes"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/resumes"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/resumes"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_resumes",
+    "summary": "Resumes: change fields; null clears one",
+    "tags": [
+     "Resumes"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/resumes"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_resumes",
+    "summary": "Resumes: delete one",
+    "tags": [
+     "Resumes"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/contacts/{id}": {
+   "get": {
+    "operationId": "get_contacts",
+    "summary": "People: read one",
+    "tags": [
+     "People"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/contacts"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_contacts",
+    "summary": "People: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "People"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/contacts"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/contacts"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_contacts",
+    "summary": "People: change fields; null clears one",
+    "tags": [
+     "People"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/contacts"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_contacts",
+    "summary": "People: delete one",
+    "tags": [
+     "People"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/outreach/{id}": {
+   "get": {
+    "operationId": "get_outreach",
+    "summary": "Messages: read one",
+    "tags": [
+     "Messages"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/outreach"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_outreach",
+    "summary": "Messages: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Messages"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/outreach"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/outreach"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_outreach",
+    "summary": "Messages: change fields; null clears one",
+    "tags": [
+     "Messages"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/outreach"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_outreach",
+    "summary": "Messages: delete one",
+    "tags": [
+     "Messages"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/projects/{id}": {
+   "get": {
+    "operationId": "get_projects",
+    "summary": "Projects: read one",
+    "tags": [
+     "Projects"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/projects"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_projects",
+    "summary": "Projects: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Projects"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/projects"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/projects"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_projects",
+    "summary": "Projects: change fields; null clears one",
+    "tags": [
+     "Projects"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/projects"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_projects",
+    "summary": "Projects: delete one",
+    "tags": [
+     "Projects"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/answers/{id}": {
+   "get": {
+    "operationId": "get_answers",
+    "summary": "Standard answers: read one",
+    "tags": [
+     "Standard answers"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/answers"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_answers",
+    "summary": "Standard answers: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Standard answers"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/answers"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/answers"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_answers",
+    "summary": "Standard answers: change fields; null clears one",
+    "tags": [
+     "Standard answers"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/answers"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_answers",
+    "summary": "Standard answers: delete one",
+    "tags": [
+     "Standard answers"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/files/{id}": {
+   "get": {
+    "operationId": "get_files",
+    "summary": "Files: read one",
+    "tags": [
+     "Files"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/files"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_files",
+    "summary": "Files: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Files"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/files"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/files"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_files",
+    "summary": "Files: change fields; null clears one",
+    "tags": [
+     "Files"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/files"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_files",
+    "summary": "Files: delete one",
+    "tags": [
+     "Files"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/inspirations/{id}": {
+   "get": {
+    "operationId": "get_inspirations",
+    "summary": "Resumes to learn from: read one",
+    "tags": [
+     "Resumes to learn from"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/inspirations"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_inspirations",
+    "summary": "Resumes to learn from: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Resumes to learn from"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/inspirations"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/inspirations"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_inspirations",
+    "summary": "Resumes to learn from: change fields; null clears one",
+    "tags": [
+     "Resumes to learn from"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/inspirations"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_inspirations",
+    "summary": "Resumes to learn from: delete one",
+    "tags": [
+     "Resumes to learn from"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/settings/{id}": {
+   "get": {
+    "operationId": "get_settings",
+    "summary": "Settings: read one",
+    "tags": [
+     "Settings"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/settings"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_settings",
+    "summary": "Settings: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Settings"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/settings"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/settings"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_settings",
+    "summary": "Settings: change fields; null clears one",
+    "tags": [
+     "Settings"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/settings"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_settings",
+    "summary": "Settings: delete one",
+    "tags": [
+     "Settings"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/config/{id}": {
+   "get": {
+    "operationId": "get_config",
+    "summary": "Changes made in Customize: read one",
+    "tags": [
+     "Changes made in Customize"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/config"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_config",
+    "summary": "Changes made in Customize: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Changes made in Customize"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/config"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/config"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_config",
+    "summary": "Changes made in Customize: change fields; null clears one",
+    "tags": [
+     "Changes made in Customize"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/config"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_config",
+    "summary": "Changes made in Customize: delete one",
+    "tags": [
+     "Changes made in Customize"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/requests/{id}": {
+   "get": {
+    "operationId": "get_requests",
+    "summary": "Requests: read one",
+    "tags": [
+     "Requests"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/requests"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_requests",
+    "summary": "Requests: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Requests"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/requests"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/requests"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_requests",
+    "summary": "Requests: change fields; null clears one",
+    "tags": [
+     "Requests"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/requests"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_requests",
+    "summary": "Requests: delete one",
+    "tags": [
+     "Requests"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/agent_runs/{id}": {
+   "get": {
+    "operationId": "get_agent_runs",
+    "summary": "Agent runs: read one",
+    "tags": [
+     "Agent runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/agent_runs"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_agent_runs",
+    "summary": "Agent runs: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Agent runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/agent_runs"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/agent_runs"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_agent_runs",
+    "summary": "Agent runs: change fields; null clears one",
+    "tags": [
+     "Agent runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/agent_runs"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_agent_runs",
+    "summary": "Agent runs: delete one",
+    "tags": [
+     "Agent runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/agent_events/{id}": {
+   "get": {
+    "operationId": "get_agent_events",
+    "summary": "Agent events: read one",
+    "tags": [
+     "Agent events"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/agent_events"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_agent_events",
+    "summary": "Agent events: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Agent events"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/agent_events"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/agent_events"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_agent_events",
+    "summary": "Agent events: change fields; null clears one",
+    "tags": [
+     "Agent events"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/agent_events"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_agent_events",
+    "summary": "Agent events: delete one",
+    "tags": [
+     "Agent events"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/cloud_runs/{id}": {
+   "get": {
+    "operationId": "get_cloud_runs",
+    "summary": "Cloud runs: read one",
+    "tags": [
+     "Cloud runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/cloud_runs"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_cloud_runs",
+    "summary": "Cloud runs: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Cloud runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/cloud_runs"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/cloud_runs"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_cloud_runs",
+    "summary": "Cloud runs: change fields; null clears one",
+    "tags": [
+     "Cloud runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/cloud_runs"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_cloud_runs",
+    "summary": "Cloud runs: delete one",
+    "tags": [
+     "Cloud runs"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/clients/{client}/workflow/{id}": {
+   "get": {
+    "operationId": "get_workflow",
+    "summary": "Workflow text: read one",
+    "tags": [
+     "Workflow text"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/workflow"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "put": {
+    "operationId": "save_workflow",
+    "summary": "Workflow text: save a whole one; fields that are not sent are cleared",
+    "tags": [
+     "Workflow text"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/workflow"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/workflow"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "patch": {
+    "operationId": "change_workflow",
+    "summary": "Workflow text: change fields; null clears one",
+    "tags": [
+     "Workflow text"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/change_of_fields"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/workflow"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "delete_workflow",
+    "summary": "Workflow text: delete one",
+    "tags": [
+     "Workflow text"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/client"
+     },
+     {
+      "$ref": "#/components/parameters/id"
+     },
+     {
+      "$ref": "#/components/parameters/if_match"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/import": {
+   "post": {
+    "operationId": "load",
+    "summary": "Add and update many at once, in any shape that db.py import reads. Deletes nothing",
+    "tags": [
+     "ApplyJet"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/only_client"
+     },
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/import"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "created": {
+           "type": "integer"
+          },
+          "updated": {
+           "type": "integer"
+          },
+          "same": {
+           "type": "integer"
+          },
+          "notes": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "required": [
+          "created",
+          "updated",
+          "same",
+          "notes"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/changes": {
+   "get": {
+    "operationId": "changes",
+    "summary": "What changed after the number since, oldest first. Ask again with next",
+    "tags": [
+     "ApplyJet"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/since"
+     },
+     {
+      "$ref": "#/components/parameters/limit"
+     },
+     {
+      "$ref": "#/components/parameters/only_client"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/event"
+           }
+          },
+          "next": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "items",
+          "next"
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  },
+  "/v1/leases": {
+   "post": {
+    "operationId": "claim",
+    "summary": "This worker does this step for this client now. Again by the same worker: more time",
+    "tags": [
+     "ApplyJet"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/idempotency_key"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "client": {
+          "type": "string"
+         },
+         "step": {
+          "type": "string"
+         },
+         "worker": {
+          "type": "string"
+         },
+         "seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400,
+          "default": 900
+         }
+        },
+        "required": [
+         "client",
+         "step",
+         "worker"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/lease"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   },
+   "delete": {
+    "operationId": "release",
+    "summary": "The worker is done",
+    "tags": [
+     "ApplyJet"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/only_client"
+     },
+     {
+      "$ref": "#/components/parameters/step"
+     },
+     {
+      "$ref": "#/components/parameters/worker"
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "$ref": "#/components/responses/error"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "key": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "python tools/api.py key add --name my-site"
+   }
+  },
+  "parameters": {
+   "client": {
+    "name": "client",
+    "in": "path",
+    "description": "The id of a client, such as nora",
+    "schema": {
+     "type": "string"
+    },
+    "required": true
+   },
+   "id": {
+    "name": "id",
+    "in": "path",
+    "description": "The id of the record",
+    "schema": {
+     "type": "string"
+    },
+    "required": true
+   },
+   "limit": {
+    "name": "limit",
+    "in": "query",
+    "description": "At most so many (100 when it is not given)",
+    "schema": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    }
+   },
+   "cursor": {
+    "name": "cursor",
+    "in": "query",
+    "description": "next of the page before",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "updated_since": {
+    "name": "updated_since",
+    "in": "query",
+    "description": "Only what was saved at that time or later: 2026-12-22T10:00:00Z. What was deleted is in /v1/changes",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "sort": {
+    "name": "sort",
+    "in": "query",
+    "description": "A field; with a minus the other way round: -date",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "where": {
+    "name": "where",
+    "in": "query",
+    "description": "Any short field as a filter: status=applied,interview or date>=2026-12-01 or fit<=50 or priority!=low or resume= (not set)",
+    "schema": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "style": "form",
+    "explode": true
+   },
+   "since": {
+    "name": "since",
+    "in": "query",
+    "description": "The number next of the last answer; 0 for all",
+    "schema": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "only_client": {
+    "name": "client",
+    "in": "query",
+    "description": "Only for this client",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "step": {
+    "name": "step",
+    "in": "query",
+    "description": "The step",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "worker": {
+    "name": "worker",
+    "in": "query",
+    "description": "Who holds it",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "if_match": {
+    "name": "If-Match",
+    "in": "header",
+    "description": "The ETag that was read: 412 when somebody changed the record since then",
+    "schema": {
+     "type": "string"
+    }
+   },
+   "idempotency_key": {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "description": "The same request with the same key again within a day is done only once",
+    "schema": {
+     "type": "string"
+    }
+   }
+  },
+  "responses": {
+   "error": {
+    "description": "Not done, and why",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/error"
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "clients": {
+    "title": "Clients",
+    "description": "A person jobs are applied for. The owner is the client 'me'.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "maxLength": 200
+     },
+     "email": {
+      "type": "string",
+      "title": "Email",
+      "format": "email"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Phone",
+      "maxLength": 60
+     },
+     "city": {
+      "type": "string",
+      "title": "City",
+      "maxLength": 120
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+       "active",
+       "paused",
+       "ended"
+      ],
+      "default": "paused"
+     },
+     "plan": {
+      "type": "string",
+      "title": "Service they bought",
+      "maxLength": 200
+     },
+     "start": {
+      "type": "string",
+      "title": "Service starts",
+      "format": "date"
+     },
+     "end": {
+      "type": "string",
+      "title": "Service ends",
+      "format": "date",
+      "description": "The last day. No new work after it; results are still tracked."
+     },
+     "permission": {
+      "type": "string",
+      "title": "Work permission",
+      "maxLength": 500,
+      "description": "In the client's own words. Never on a resume."
+     },
+     "consent_on": {
+      "type": "string",
+      "title": "Agreed to the service on",
+      "format": "date",
+      "description": "They agreed that we keep their details and apply for them. Needed for the status 'active'. A person notes it here or in the dashboard, never a program through the API."
+     },
+     "consent_submit_on": {
+      "type": "string",
+      "title": "Agreed to sending without asking on",
+      "format": "date",
+      "description": "Needed for the schedule mode 'auto_submit'. Not through the API either."
+     },
+     "external": {
+      "type": "object",
+      "title": "Ids in other systems",
+      "description": "{\"hubspot\": {\"id\": \"...\", \"email\": \"...\"}}"
+     },
+     "run": {
+      "type": "object",
+      "title": "Worked on now",
+      "description": "{by, until}: a worker is busy with this client until that time."
+     },
+     "stats": {
+      "type": "object",
+      "title": "Numbers for the list",
+      "description": "{today, week, applied, interview, offer, rejected, waiting, target, last, at, missing}. Worked out from the applications: db.py stats. missing: what must be done before work can start, in plain words."
+     },
+     "notes": {
+      "type": "string",
+      "title": "Notes",
+      "maxLength": 50000
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "name"
+    ]
+   },
+   "applications": {
+    "title": "Applications",
+    "description": "One job for one client. The same link, or the same company and role, is the same job.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "company": {
+      "type": "string",
+      "title": "Company",
+      "maxLength": 200
+     },
+     "role": {
+      "type": "string",
+      "title": "Role",
+      "maxLength": 200
+     },
+     "location": {
+      "type": "string",
+      "title": "Place",
+      "maxLength": 200
+     },
+     "way": {
+      "type": "string",
+      "title": "Way of working",
+      "enum": [
+       "onsite",
+       "hybrid",
+       "remote"
+      ],
+      "description": "Empty: not said. This one, remote_in and marks are written by the tools (tools/world.py) for showing and counting. Every check reads the place and the job ad again."
+     },
+     "remote_in": {
+      "type": "string",
+      "title": "Remote work is open in",
+      "maxLength": 200,
+      "description": "Such as EMEA. Empty: not stated."
+     },
+     "marks": {
+      "type": "array",
+      "title": "What to know about place, permission, language and pay",
+      "description": "Short texts, such as needs a sponsor in Germany."
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+       "shortlisted",
+       "tailored",
+       "applied",
+       "interview",
+       "offer",
+       "rejected",
+       "dropped",
+       "closed",
+       "skipped"
+      ],
+      "default": "shortlisted",
+      "description": "Where the job is. dropped: the person said no; closed: the job was gone; skipped: not worth a resume."
+     },
+     "board_stage": {
+      "type": "string",
+      "title": "Own board stage",
+      "maxLength": 60,
+      "description": "An extra column that the person added to the board, inside the status it belongs to."
+     },
+     "source": {
+      "type": "string",
+      "title": "Found on",
+      "maxLength": 200
+     },
+     "date": {
+      "type": "string",
+      "title": "Applied on",
+      "format": "date"
+     },
+     "link": {
+      "type": "string",
+      "title": "Job link",
+      "format": "uri",
+      "pattern": "^https?://"
+     },
+     "resume": {
+      "type": "string",
+      "title": "Resume file",
+      "maxLength": 500
+     },
+     "fit": {
+      "type": "integer",
+      "title": "Fit",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "priority": {
+      "type": "string",
+      "title": "Priority",
+      "enum": [
+       "high",
+       "med",
+       "low"
+      ],
+      "description": "Empty: normal."
+     },
+     "follow_up": {
+      "type": "string",
+      "title": "Follow up on",
+      "format": "date"
+     },
+     "followed_up": {
+      "type": "string",
+      "title": "Followed up on",
+      "format": "date"
+     },
+     "followed_up_at": {
+      "type": "string",
+      "title": "Followed up at",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "notes": {
+      "type": "string",
+      "title": "Notes",
+      "maxLength": 50000
+     },
+     "email_summary": {
+      "type": "string",
+      "title": "Last employer email",
+      "maxLength": 5000
+     },
+     "email_tone": {
+      "type": "string",
+      "title": "Tone of that email",
+      "enum": [
+       "positive",
+       "negative",
+       "neutral"
+      ]
+     },
+     "email_date": {
+      "type": "string",
+      "title": "Date of that email",
+      "format": "date"
+     },
+     "email_url": {
+      "type": "string",
+      "title": "Link to that email",
+      "format": "uri",
+      "pattern": "^https?://"
+     },
+     "contact_id": {
+      "type": "string",
+      "title": "Linked person",
+      "maxLength": 120
+     },
+     "contact_name": {
+      "type": "string",
+      "title": "Contact name",
+      "maxLength": 200
+     },
+     "contact_email": {
+      "type": "string",
+      "title": "Contact email",
+      "format": "email"
+     },
+     "warning": {
+      "type": "string",
+      "title": "Know before you act",
+      "maxLength": 5000
+     },
+     "iv_when": {
+      "type": "string",
+      "title": "Interview on",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "iv_format": {
+      "type": "string",
+      "title": "Interview format",
+      "maxLength": 200
+     },
+     "iv_with": {
+      "type": "string",
+      "title": "Interview with",
+      "maxLength": 200
+     },
+     "offer_salary": {
+      "type": "string",
+      "title": "Offer salary",
+      "maxLength": 200
+     },
+     "offer_deadline": {
+      "type": "string",
+      "title": "Answer the offer by",
+      "format": "date"
+     },
+     "offer_location": {
+      "type": "string",
+      "title": "Offer place",
+      "maxLength": 200
+     },
+     "offer_notes": {
+      "type": "string",
+      "title": "Offer notes",
+      "maxLength": 50000
+     },
+     "activity": {
+      "type": "array",
+      "title": "History",
+      "description": "[{at, type, from, to, note}]: what happened, oldest first."
+     },
+     "custom": {
+      "type": "object",
+      "title": "Own fields",
+      "description": "The extra fields that the person added in Customize."
+     },
+     "ats_score": {
+      "type": "integer",
+      "title": "ATS score",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "stage": {
+      "type": "string",
+      "title": "Step of the tools",
+      "enum": [
+       "shortlisted",
+       "evaluated",
+       "tailored",
+       "gated",
+       "applied",
+       "followup",
+       "interview",
+       "done"
+      ],
+      "description": "How far tools/applyjet.py is with this job. The person's view is status."
+     },
+     "keywords": {
+      "type": "string",
+      "title": "Keywords",
+      "maxLength": 10000
+     },
+     "open_check": {
+      "type": "string",
+      "title": "Job still open",
+      "enum": [
+       "open",
+       "closed",
+       "unknown"
+      ]
+     },
+     "open_checked": {
+      "type": "string",
+      "title": "Checked that it is open on",
+      "format": "date"
+     },
+     "open_reason": {
+      "type": "string",
+      "title": "How that was seen",
+      "maxLength": 2000
+     },
+     "jd_file": {
+      "type": "string",
+      "title": "Job ad file",
+      "maxLength": 500
+     },
+     "eval_score": {
+      "type": "number",
+      "title": "Job score",
+      "minimum": 1,
+      "maximum": 5
+     },
+     "eval_verdict": {
+      "type": "string",
+      "title": "Job verdict",
+      "enum": [
+       "build",
+       "skip"
+      ]
+     },
+     "eval_file": {
+      "type": "string",
+      "title": "Job score file",
+      "maxLength": 500
+     },
+     "eval_reason": {
+      "type": "string",
+      "title": "Reason to build anyway",
+      "maxLength": 2000
+     },
+     "resume_id": {
+      "type": "string",
+      "title": "Resume",
+      "maxLength": 120
+     },
+     "resume_md": {
+      "type": "string",
+      "title": "Resume source file",
+      "maxLength": 500
+     },
+     "resume_code": {
+      "type": "string",
+      "title": "Company code in file names",
+      "maxLength": 60
+     },
+     "gates": {
+      "type": "object",
+      "title": "Quality checks"
+     },
+     "gates_passed": {
+      "type": "boolean",
+      "title": "All checks passed"
+     },
+     "gated_at": {
+      "type": "string",
+      "title": "Checked at",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "approved": {
+      "type": "object",
+      "title": "What the checks approved",
+      "description": "{link, resume, letter}: the form's address and the fingerprints of the files. Only this is sent. forced: a person let it through, so a person sends it."
+     },
+     "sending": {
+      "type": "object",
+      "title": "Sent, not confirmed",
+      "description": "{at, by, state}: Submit was pressed and no confirmation was seen. state: sending or unsure. A person must look."
+     },
+     "letter_needed": {
+      "type": "boolean",
+      "title": "Cover letter needed"
+     },
+     "letter": {
+      "type": "string",
+      "title": "Cover letter file",
+      "maxLength": 500
+     },
+     "handoff": {
+      "type": "string",
+      "title": "Waiting for a person",
+      "maxLength": 2000,
+      "description": "Why the tools stopped, such as a login page. The person finishes it."
+     },
+     "applied_via": {
+      "type": "string",
+      "title": "Applied through",
+      "maxLength": 200
+     },
+     "applied_at": {
+      "type": "string",
+      "title": "Logged as applied at",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "confirmation": {
+      "type": "string",
+      "title": "Proof that it was sent",
+      "maxLength": 500
+     },
+     "self_applied": {
+      "type": "boolean",
+      "title": "Applied by the person"
+     },
+     "jd": {
+      "type": "string",
+      "title": "Job ad text",
+      "maxLength": 200000
+     },
+     "md": {
+      "type": "string",
+      "title": "Resume text",
+      "maxLength": 200000
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "company",
+     "role"
+    ]
+   },
+   "resumes": {
+    "title": "Resumes",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "company": {
+      "type": "string",
+      "title": "Company",
+      "maxLength": 200
+     },
+     "role": {
+      "type": "string",
+      "title": "Role",
+      "maxLength": 200
+     },
+     "app_id": {
+      "type": "string",
+      "title": "Application",
+      "maxLength": 120
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+       "ok",
+       "edited",
+       "draft",
+       "final"
+      ],
+      "description": "edited: changed by hand on the phone, the files are not made again yet."
+     },
+     "score": {
+      "type": "integer",
+      "title": "ATS score",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "md": {
+      "type": "string",
+      "title": "Resume text",
+      "maxLength": 200000
+     },
+     "letter": {
+      "type": "string",
+      "title": "Cover letter text",
+      "maxLength": 50000
+     },
+     "jd": {
+      "type": "string",
+      "title": "Job ad text",
+      "maxLength": 200000
+     },
+     "source_file": {
+      "type": "string",
+      "title": "Source file",
+      "maxLength": 500
+     },
+     "source": {
+      "type": "string",
+      "title": "Made by",
+      "maxLength": 200
+     }
+    },
+    "additionalProperties": true
+   },
+   "contacts": {
+    "title": "People",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "maxLength": 200
+     },
+     "email": {
+      "type": "string",
+      "title": "Email",
+      "format": "email"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Phone",
+      "maxLength": 60
+     },
+     "company": {
+      "type": "string",
+      "title": "Company",
+      "maxLength": 200
+     },
+     "role": {
+      "type": "string",
+      "title": "Role",
+      "maxLength": 200
+     },
+     "linkedin": {
+      "type": "string",
+      "title": "LinkedIn",
+      "format": "uri",
+      "pattern": "^https?://"
+     },
+     "app_id": {
+      "type": "string",
+      "title": "Application",
+      "maxLength": 120
+     },
+     "last_contact": {
+      "type": "string",
+      "title": "Last contact",
+      "format": "date"
+     },
+     "notes": {
+      "type": "string",
+      "title": "Notes",
+      "maxLength": 50000
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "name"
+    ]
+   },
+   "outreach": {
+    "title": "Messages",
+    "description": "Drafts of emails and referral requests. ApplyJet never sends them.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "type": {
+      "type": "string",
+      "title": "Kind",
+      "maxLength": 60,
+      "description": "email, referral, follow_up or recruiter."
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+       "drafted",
+       "sent",
+       "replied"
+      ],
+      "default": "drafted"
+     },
+     "company": {
+      "type": "string",
+      "title": "Company",
+      "maxLength": 200
+     },
+     "role": {
+      "type": "string",
+      "title": "Role",
+      "maxLength": 200
+     },
+     "app_id": {
+      "type": "string",
+      "title": "Application",
+      "maxLength": 120
+     },
+     "person": {
+      "type": "string",
+      "title": "Person",
+      "maxLength": 200
+     },
+     "email": {
+      "type": "string",
+      "title": "Email",
+      "format": "email"
+     },
+     "profile": {
+      "type": "string",
+      "title": "Their profile",
+      "format": "uri",
+      "pattern": "^https?://"
+     },
+     "subject": {
+      "type": "string",
+      "title": "Subject",
+      "maxLength": 500
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "maxLength": 50000
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "maxLength": 20000
+     },
+     "link": {
+      "type": "string",
+      "title": "Job link",
+      "format": "uri",
+      "pattern": "^https?://"
+     },
+     "draft_url": {
+      "type": "string",
+      "title": "The draft in Gmail",
+      "format": "uri",
+      "pattern": "^https?://"
+     }
+    },
+    "additionalProperties": true
+   },
+   "projects": {
+    "title": "Projects",
+    "description": "What a resume may show as projects. True ones only.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "maxLength": 200
+     },
+     "order": {
+      "type": "integer",
+      "title": "Order"
+     },
+     "source": {
+      "type": "string",
+      "title": "Where it was done",
+      "maxLength": 300
+     },
+     "when": {
+      "type": "string",
+      "title": "When",
+      "maxLength": 60
+     },
+     "summary": {
+      "type": "string",
+      "title": "What was done",
+      "maxLength": 20000
+     },
+     "use_for": {
+      "type": "array",
+      "title": "Good for"
+     },
+     "link": {
+      "type": "string",
+      "title": "Link",
+      "format": "uri",
+      "pattern": "^https?://"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "name"
+    ]
+   },
+   "answers": {
+    "title": "Standard answers",
+    "description": "What to answer on application forms. In the dashboard this is one document, workflow/answers, with items [{q, a}].",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "q": {
+      "type": "string",
+      "title": "Question",
+      "maxLength": 2000
+     },
+     "a": {
+      "type": "string",
+      "title": "Answer",
+      "maxLength": 20000
+     },
+     "order": {
+      "type": "integer",
+      "title": "Order"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "q"
+    ]
+   },
+   "files": {
+    "title": "Files",
+    "description": "Which files there are and where. The files themselves stay in the client's folder.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind",
+      "enum": [
+       "cv",
+       "letter",
+       "jd",
+       "evidence"
+      ]
+     },
+     "name": {
+      "type": "string",
+      "title": "File name",
+      "maxLength": 300
+     },
+     "application_id": {
+      "type": "string",
+      "title": "Application",
+      "maxLength": 120
+     },
+     "path": {
+      "type": "string",
+      "title": "Place in the client's folder",
+      "maxLength": 500
+     },
+     "url": {
+      "type": "string",
+      "title": "Link",
+      "format": "uri",
+      "pattern": "^https?://"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Fingerprint (SHA-256)",
+      "maxLength": 64
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size in bytes",
+      "minimum": 0
+     },
+     "made": {
+      "type": "string",
+      "title": "Made at",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "kind",
+     "name"
+    ]
+   },
+   "inspirations": {
+    "title": "Resumes to learn from",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "company": {
+      "type": "string",
+      "title": "Company",
+      "maxLength": 200
+     },
+     "role": {
+      "type": "string",
+      "title": "Role",
+      "maxLength": 200
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "maxLength": 20000
+     },
+     "file_name": {
+      "type": "string",
+      "title": "File name",
+      "maxLength": 300
+     },
+     "text": {
+      "type": "string",
+      "title": "Resume text",
+      "maxLength": 200000
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "maxLength": 60,
+      "description": "analysing, done or failed."
+     },
+     "error": {
+      "type": "string",
+      "title": "What went wrong",
+      "maxLength": 2000
+     },
+     "analysis": {
+      "type": "object",
+      "title": "What makes it good"
+     },
+     "insights": {
+      "type": "object",
+      "title": "Ideas from it"
+     },
+     "added": {
+      "type": "string",
+      "title": "Added at",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "analysed": {
+      "type": "string",
+      "title": "Read at",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     }
+    },
+    "additionalProperties": true
+   },
+   "settings": {
+    "title": "Settings",
+    "description": "One document per subject.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     }
+    },
+    "additionalProperties": true
+   },
+   "config": {
+    "title": "Changes made in Customize",
+    "description": "Only what differs from config/applyjet.json. A client may have an own resume, sources and prompt.<id>; everything marked shared belongs to the owner.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     }
+    },
+    "additionalProperties": true
+   },
+   "requests": {
+    "title": "Requests",
+    "description": "What the person asked for on the phone. The next run does it.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "client": {
+      "type": "string",
+      "title": "The client this belongs to",
+      "description": "Missing: the owner (me)."
+     },
+     "type": {
+      "type": "string",
+      "title": "Kind",
+      "maxLength": 60,
+      "description": "find_jobs, scan_gmail, rebuild_resumes, build_resume or custom."
+     },
+     "text": {
+      "type": "string",
+      "title": "What is asked",
+      "maxLength": 20000
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+       "pending",
+       "working",
+       "done",
+       "failed"
+      ],
+      "default": "pending"
+     },
+     "result": {
+      "type": "string",
+      "title": "Result",
+      "maxLength": 20000
+     },
+     "job": {
+      "type": "object",
+      "title": "The job",
+      "description": "{company, role, location, link, source, job_id}"
+     },
+     "locations": {
+      "type": "array",
+      "title": "Places"
+     },
+     "remote_ok": {
+      "type": "boolean",
+      "title": "Remote is fine"
+     },
+     "places": {
+      "type": "array",
+      "title": "Where",
+      "description": "As in the plan (settings/schedule)."
+     },
+     "way": {
+      "type": "string",
+      "title": "Way of working",
+      "enum": [
+       "any",
+       "onsite",
+       "remote"
+      ]
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "maxLength": 20000
+     }
+    },
+    "additionalProperties": true
+   },
+   "agent_runs": {
+    "title": "Agent runs",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "client": {
+      "type": "string",
+      "title": "The client this belongs to",
+      "description": "Missing: the owner (me)."
+     },
+     "agent": {
+      "type": "string",
+      "title": "Agent",
+      "maxLength": 60
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+       "running",
+       "done",
+       "warn",
+       "failed",
+       "error"
+      ]
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Worked"
+     },
+     "trigger": {
+      "type": "string",
+      "title": "Started by",
+      "maxLength": 200
+     },
+     "started": {
+      "type": "string",
+      "title": "Started",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "ended": {
+      "type": "string",
+      "title": "Ended",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "progress": {
+      "type": "integer",
+      "title": "Progress",
+      "minimum": 0,
+      "maximum": 100
+     },
+     "step": {
+      "type": "string",
+      "title": "Step",
+      "maxLength": 2000
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary",
+      "maxLength": 20000
+     },
+     "processed": {
+      "type": "integer",
+      "title": "Jobs handled",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": true
+   },
+   "agent_events": {
+    "title": "Agent events",
+    "description": "What an agent noticed: a fault, a warning, a bug and how it was solved.",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "client": {
+      "type": "string",
+      "title": "The client this belongs to",
+      "description": "Missing: the owner (me)."
+     },
+     "agent": {
+      "type": "string",
+      "title": "Agent",
+      "maxLength": 60
+     },
+     "run_id": {
+      "type": "string",
+      "title": "Run",
+      "maxLength": 120
+     },
+     "level": {
+      "type": "string",
+      "title": "Level",
+      "enum": [
+       "info",
+       "ok",
+       "warn",
+       "error",
+       "bug"
+      ]
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message",
+      "maxLength": 20000
+     },
+     "fix": {
+      "type": "string",
+      "title": "Fix",
+      "maxLength": 20000
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+       "open",
+       "fixed",
+       "resolved",
+       "closed"
+      ]
+     },
+     "ts": {
+      "type": "string",
+      "title": "Time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "fixed_at": {
+      "type": "string",
+      "title": "Fixed at",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     }
+    },
+    "additionalProperties": true
+   },
+   "cloud_runs": {
+    "title": "Cloud runs",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "client": {
+      "type": "string",
+      "title": "The client this belongs to",
+      "description": "Missing: the owner (me)."
+     },
+     "started": {
+      "type": "string",
+      "title": "Started",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "finished": {
+      "type": "string",
+      "title": "Finished",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}([T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)? ?([Zz]|[+-]\\d{2}:?\\d{2})?)?$"
+     },
+     "duration_min": {
+      "type": "number",
+      "title": "Minutes",
+      "minimum": 0
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Worked"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Kind",
+      "maxLength": 60
+     },
+     "trigger": {
+      "type": "string",
+      "title": "Started by",
+      "maxLength": 200
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary",
+      "maxLength": 20000
+     },
+     "jobs_added": {
+      "type": "array",
+      "title": "Jobs added"
+     },
+     "rejections": {
+      "type": "array",
+      "title": "Rejections"
+     },
+     "interviews": {
+      "type": "array",
+      "title": "Interviews"
+     },
+     "session_url": {
+      "type": "string",
+      "title": "The run on claude.ai",
+      "format": "uri",
+      "pattern": "^https?://"
+     }
+    },
+    "additionalProperties": true
+   },
+   "workflow": {
+    "title": "Workflow text",
+    "description": "The text of the Workflow tab. It is the owner's and the same for everybody; a client only has the document answers (title and order of the standard answers).",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "maxLength": 200
+     },
+     "rev": {
+      "type": "integer",
+      "title": "Counts the changes",
+      "readOnly": true
+     },
+     "created": {
+      "type": "string",
+      "title": "Made at",
+      "readOnly": true
+     },
+     "updated": {
+      "type": "string",
+      "title": "Changed at",
+      "readOnly": true
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "maxLength": 300
+     },
+     "order": {
+      "type": "integer",
+      "title": "Order"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind",
+      "maxLength": 60
+     },
+     "goal": {
+      "type": "string",
+      "title": "Goal",
+      "maxLength": 5000
+     },
+     "steps": {
+      "type": "array",
+      "title": "Steps"
+     },
+     "rules": {
+      "type": "array",
+      "title": "Rules"
+     },
+     "house_rules": {
+      "type": "array",
+      "title": "House rules"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "maxLength": 200000
+     }
+    },
+    "additionalProperties": true
+   },
+   "change_of_fields": {
+    "type": "object",
+    "additionalProperties": true,
+    "description": "Only the fields to change. null clears a field."
+   },
+   "error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "enum": [
+         "invalid",
+         "forbidden",
+         "not_found",
+         "duplicate",
+         "stale",
+         "busy",
+         "unauthorized",
+         "too_large",
+         "error"
+        ]
+       },
+       "message": {
+        "type": "string"
+       },
+       "id": {
+        "type": "string",
+        "description": "With 409 duplicate: the record that is there."
+       }
+      },
+      "required": [
+       "code",
+       "message"
+      ]
+     }
+    },
+    "required": [
+     "error"
+    ]
+   },
+   "event": {
+    "type": "object",
+    "properties": {
+     "seq": {
+      "type": "integer"
+     },
+     "ts": {
+      "type": "string"
+     },
+     "client": {
+      "type": "string"
+     },
+     "actor": {
+      "type": "string"
+     },
+     "collection": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "created",
+       "updated",
+       "deleted",
+       "conflict",
+       "restored"
+      ]
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "values": {
+      "type": "object",
+      "description": "For status, date and board_stage: [the old value, the new value]."
+     }
+    },
+    "required": [
+     "seq",
+     "ts",
+     "client",
+     "actor",
+     "action",
+     "collection",
+     "id",
+     "fields"
+    ]
+   },
+   "lease": {
+    "type": "object",
+    "properties": {
+     "client": {
+      "type": "string"
+     },
+     "step": {
+      "type": "string"
+     },
+     "worker": {
+      "type": "string"
+     },
+     "until": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "client",
+     "step",
+     "worker",
+     "until"
+    ]
+   },
+   "import": {
+    "description": "A backup of the dashboard, an export of one client, {collection: {id: document}} or [{path, data}].",
+    "type": [
+     "object",
+     "array"
+    ],
+    "items": {
+     "type": "object"
+    }
+   }
+  }
+ }
+}

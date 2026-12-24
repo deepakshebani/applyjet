@@ -1,0 +1,57 @@
+/* ---------- calendar (24_calendar.js) ----------
+   .cday = one day (a button): .out = another month, .now = today, .sel = the chosen day.
+   Three sizes, by the room the screen has (a container query, so it is also right with larger text or a narrow window):
+     wide     the month with short labels in the days, the two lists beside it
+     medium   the month with dots and a legend, the lists still beside it, so the list of the chosen day is always in sight
+     narrow   (a phone) the month with dots, the lists under it ---------- */
+#v-cal{container:cal/inline-size}
+.calwrap{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px}
+.calcard{flex:1 1 380px;min-width:0}
+.calside{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.calhead{display:flex;align-items:center;gap:8px}
+.calhead h2{flex:1;min-width:0;font:700 22px/28px var(--f-display);letter-spacing:-.024em}
+.calhead h2 span{color:var(--muted);font-weight:500}
+.calhead .iconbtn{width:36px;height:36px}
+.calweek,.calgrid2{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.calweek{font:600 12px/16px var(--f-ui);color:var(--muted);text-align:center;margin-bottom:-6px}
+.cday{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:58px;padding:6px 3px 4px;border-top:.5px solid var(--sep);transition:background-color .15s var(--ease)}
+@media (hover:hover){.cday:hover{background:var(--fill)}}
+.cday:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:10px}
+.cday .n{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:16px;line-height:1}
+.cday.out .n{color:var(--muted);font-weight:400}
+.cday.now .n{background:var(--a-soft);color:var(--a-ghost);font-weight:700}
+.cday.sel .n{background:var(--ink);color:var(--panel);font-weight:700}
+.cday.now.sel .n{background:var(--a);color:var(--a-ink)}
+/* what is on a day: dots with a legend, or labels when there is room */
+.cevs{display:none}
+.cdots{display:flex;gap:3px;height:7px}
+.callegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;line-height:18px;color:var(--muted)}
+.callegend:empty{display:none}
+.callegend span{display:inline-flex;align-items:center;gap:6px}
+.cdots i,.callegend i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.cev{display:block;font:600 11.5px/15px var(--f-ui);letter-spacing:0;padding:1px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--c) 13%,var(--panel));color:var(--c-t)}
+.cev.more{background:none;color:var(--muted)}
+/* from here a day has room for "3 follow-ups" */
+@container cal (min-width:950px){
+  .calcard{flex:4 1 632px}
+  .cday{min-height:94px;padding-bottom:6px;align-items:stretch;gap:3px}
+  .cday.sel{background:var(--a-soft)}
+  .cday .n{align-self:center;width:28px;height:28px;font-size:15px}
+  .cevs{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .cdots,.callegend{display:none}
+}
+@media (max-width:860px){
+  .calwrap,.calside{gap:12px}
+  /* less padding than other cards, so a day is at least 44 px wide */
+  #v-cal .calcard{padding-inline:8px}
+  .calhead{padding-inline:8px 4px}
+  .calhead h2{font-size:20px}
+  /* the year only when it is not this one: the month and the three buttons share one line */
+  .calhead h2 .now{display:none}
+  .calhead .iconbtn{width:44px;height:44px}
+  .cday{min-height:52px;padding-top:5px}
+  .cday .n{font-size:17px}
+  .callegend{padding:0 8px}
+}
+/* very narrow phones: the month uses the whole width, so a day is still 44 px wide */
+@media (max-width:359px){#v-cal .calcard{margin-inline:calc(-1 * var(--gutter));padding-inline:4px;border-radius:0}}

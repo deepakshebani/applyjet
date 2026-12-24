@@ -1,0 +1,37 @@
+/* ---------- People > Contacts (html/17_out.html, js/26_contacts.js). The rows share .fd-t and .fd-note with Find jobs (61_find.css) ---------- */
+.pp-bar{display:flex;align-items:center;gap:10px}
+.pp-find{display:flex;align-items:center;gap:8px;flex:1;max-width:420px;min-width:0;min-height:40px;padding:0 12px;border-radius:12px;background:var(--fill);color:var(--muted);cursor:text}
+.pp-find[hidden]{display:none}
+.pp-find .ico{width:18px;height:18px}
+.pp-find input{all:unset;flex:1;min-width:0;min-height:40px;font:400 16px/21px var(--f-ui);color:var(--ink);cursor:text}
+.pp-find input::placeholder{color:var(--muted);opacity:1}
+.pp-find:focus-within{outline:2px solid var(--blue);outline-offset:1px}
+.pp-all{display:flex;flex-direction:column;gap:20px}
+.card.pp-list{list-style:none;margin:0;padding:4px 8px;gap:0}
+.pp-row{display:flex;align-items:center;gap:12px;padding:4px 8px;position:relative;min-width:0}
+.pp-row+.pp-row::before{content:"";position:absolute;left:50px;right:8px;top:0;border-top:.5px solid var(--sep)}
+.pp-row .fd-t{flex:1}
+.pp-row .btn{flex:none}
+.pp-list .morerow{padding:2px 0 8px}
+/* the card and the form of one person */
+.pp-card .irow .val{font-weight:400}
+.pp-card .inav.pp-copy .val{white-space:normal;overflow-wrap:anywhere;max-width:72%}
+.pp-form{display:flex;flex-direction:column;gap:14px}
+.pp-form .more-d .grp-b{margin-top:6px}
+.pp-form input[list]::-webkit-calendar-picker-indicator{display:none}
+#ppErr:empty,#ppApps:empty{display:none}
+
+@media (min-width:1181px){
+  .card.pp-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+  .pp-row:nth-child(2)::before{content:none}
+  .pp-list .morerow{grid-column:1/-1}
+}
+
+@media (max-width:860px){
+  .pp-form .itext .tinp{min-height:44px}
+  .pp-find{min-height:44px}
+  .pp-find input{min-height:44px}
+  .card.pp-list{padding:4px 0}
+  .pp-row{padding:4px 12px 4px 16px}
+  .pp-row+.pp-row::before{left:58px;right:0}
+}

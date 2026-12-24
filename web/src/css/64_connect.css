@@ -1,0 +1,146 @@
+/* ---------- Export, Import, Customize > Connections and Agents and skills ---------- */
+
+/* one line that says how something went: data-c gives the colour */
+.cx-say,.xp-say p{margin:0;padding:10px 14px;border-radius:12px;font-size:14px;line-height:19px;background:var(--c-s,var(--idle-soft));color:var(--c-t,var(--idle-t));overflow-wrap:anywhere}
+.cx-say a,.xp-say a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.xp-say:empty{display:none}
+.irow .lab small[data-c],.ag-h small[data-c]{color:var(--c-t)}
+.inp.bad{box-shadow:inset 0 0 0 1.5px var(--red)}
+
+/* a folded part: its own card, so what is inside needs no second one */
+.cx-det{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);min-width:0}
+.cx-det>summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;cursor:pointer;list-style:none;border-radius:var(--r)}
+.cx-det>summary::-webkit-details-marker{display:none}
+.cx-det>summary:hover{background:var(--fill)}
+.cx-det[open]>summary{border-radius:var(--r) var(--r) 0 0}
+.cx-det>summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.cx-det>summary .lab{flex:1;min-width:0;font-size:16px;line-height:21px;letter-spacing:-.02em}
+.cx-det>summary .val{font:400 16px/21px var(--f-ui);color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52%}
+.cx-det>summary .chev{width:14px;height:14px;flex:none;color:var(--ios-label-3);stroke-width:2.6;transition:transform .2s var(--ease)}
+.cx-det[open]>summary .chev{transform:rotate(90deg)}
+.cx-in{border-top:.5px solid var(--sep);padding-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.cx-in .grp-b{background:none;box-shadow:none;border-radius:0}
+.cx-in .grp-h{padding-top:10px}
+
+/* Connections */
+.cx-go{gap:10px;flex-wrap:wrap;padding-block:12px}
+.cx-steps{margin:0;padding:10px 16px 14px 36px;display:flex;flex-direction:column;gap:5px;font-size:14px;line-height:19px;position:relative}
+.cx-steps li::marker{color:var(--muted);font-weight:600}
+.irow+.cx-steps,.cx-steps+.irow{border-top:.5px solid var(--sep)}
+.cx-steps+.irow::before{content:none}
+.cx-cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:0 16px}
+.cx-cmd .sub{grid-column:1/-1}
+.cx-cmd code{font:13px/18px var(--f-mono);background:var(--raised);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere;user-select:all}
+.cx-in>.grp-f a{color:var(--a-t);text-underline-offset:2px}
+.cx-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;padding:0 0 0 16px;margin-bottom:-12px}
+.cx-edit{gap:10px;padding-block:10px}
+.cx-ud{display:flex;gap:4px;flex:none}
+.cx-ud .ib2:disabled{opacity:.35;cursor:default}
+.cx-f{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;align-items:center}
+.cx-f .inp{width:100%}
+.ib2.cx-del{color:var(--bad-t)}
+.cx-form{display:flex;flex-direction:column;gap:14px;margin:0}
+.cx-form .inp{width:100%}
+.cx-form .err{margin:0}
+
+/* Agents and skills: a row opens the page, the switch beside it works by itself */
+.ag-row{padding:0 16px 0 0}
+.ag-open{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0 8px 16px}
+.ag-open:hover .lab{color:var(--a-t)}
+.ag-open:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:12px}
+.ag-open small{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.ag-open .pill{flex:none}
+.ag-row~.morebar{border-top:.5px solid var(--sep);padding:6px 0}
+#agTop.off .lab small{color:var(--orange-t)}
+.ag-in .inp{min-height:44px}
+.ag-more{padding:8px 16px 0}
+#agTop:empty,#agEnd:empty{display:none}
+/* the instructions: a card of its own with a bar that stays in view while a long text scrolls */
+.ag-card{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);min-width:0;position:relative}
+.ag-card.dirty{box-shadow:var(--shadow),0 0 0 1.5px var(--orange)}
+.ag-h{position:sticky;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:5;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:52px;padding:8px 10px 8px 16px;background:var(--panel);border-radius:var(--r) var(--r) 0 0;border-bottom:.5px solid var(--sep)}
+.ag-h .lab{flex:1 1 130px;min-width:0;font-size:16px;line-height:21px;letter-spacing:-.02em}
+.ag-h .lab small{display:block;font-size:13px;line-height:18px}
+.ag-b{display:flex;gap:8px;flex:none}
+.ag-cut{position:relative;overflow:hidden;border-radius:0 0 var(--r) var(--r)}
+.ag-card.cut .ag-cut{max-height:400px;border-radius:0}
+.ag-card.cut .ag-cut::after{content:"";position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,var(--panel));pointer-events:none}
+.ag-box{display:block;box-sizing:border-box;width:100%;min-height:180px;margin:0;padding:14px 16px 18px;border:0;outline:0;resize:none;overflow:hidden;field-sizing:content;background:none;color:var(--ink);font:14px/1.55 var(--f-ui);overflow-wrap:anywhere}
+.ag-card:focus-within:not(.dirty){box-shadow:var(--shadow),0 0 0 1.5px var(--blue)}
+.ag-all{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;min-height:48px;text-align:center;color:var(--a-t);font:600 15px/48px var(--f-ui);border-top:.5px solid var(--sep);border-radius:0 0 var(--r) var(--r)}
+.ag-all[hidden]{display:none}
+.ag-all:hover{background:var(--fill)}
+.ag-all:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+
+/* Export */
+.xp,.im{display:flex;flex-direction:column;gap:18px;min-width:0}
+.xp-part{display:flex;flex-direction:column;gap:8px}
+.xp-part .grp-h{padding:0 2px}
+.xp-part .grp-f{padding:0 2px}
+.xp-n{color:var(--muted);font-weight:500}
+.chipbtn[aria-pressed="true"] .xp-n{color:inherit;opacity:.85}
+.xp-seg{display:flex;width:100%;box-sizing:border-box}
+.xp-seg button{flex:1 1 auto;padding:0 8px;white-space:nowrap}
+/* a sheet is lighter than a page: its groups need no shadow */
+.xp .grp-b,.im .grp-b,.im .cx-det{box-shadow:0 0 0 .5px var(--mat-line)}
+.im .cx-in .grp-b{box-shadow:none}
+
+/* Import */
+.im{gap:14px}
+.im-drop{position:relative;display:grid;justify-items:center;gap:4px;padding:24px 16px;border-radius:18px;border:1.5px dashed var(--ios-label-3);background:var(--fill);text-align:center;cursor:pointer}
+.im-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.im-drop b{font:600 17px/22px var(--f-ui);color:var(--a-t)}
+.im-drop small{font-size:13px;line-height:18px;color:var(--muted);overflow-wrap:anywhere}
+.im-drop:hover,.im.over .im-drop{border-color:var(--blue);background:var(--a-soft)}
+.im-drop:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.im-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--a);color:var(--a-ink);margin-bottom:4px}
+.im-paste{display:flex;flex-direction:column;gap:8px;padding:12px 16px 4px}
+.im-paste .inp{width:100%;font:13px/1.5 var(--f-mono);white-space:pre;overflow:auto}
+.im-paste .btn{align-self:flex-start}
+.im-help{margin:0;padding:10px 16px 2px 32px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:19px}
+.im>.im-help{padding:0 0 0 18px}
+.im-name{display:flex;align-items:baseline;gap:10px;min-width:0}
+.im-name b{font:600 16px/21px var(--f-ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.im-name .sub{flex:none;margin-left:auto}
+.im-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.im-tiles button{all:unset;box-sizing:border-box;cursor:pointer;min-width:0;min-height:62px;padding:9px 12px;border-radius:14px;background:var(--fill)}
+.im-tiles b{display:block;font:700 22px/27px var(--f-display);letter-spacing:-.02em;color:var(--c-t)}
+.im-tiles span{display:block;font-size:13px;line-height:17px;color:var(--muted)}
+.im-tiles button[aria-pressed="true"]{background:var(--c-s);box-shadow:inset 0 0 0 1.5px var(--c)}
+.im-tiles button[aria-pressed="true"] span{color:var(--ink)}
+.im-tiles button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.im-list{list-style:none;margin:0;padding:0;background:var(--panel);border-radius:var(--r);box-shadow:0 0 0 .5px var(--mat-line)}
+.im-list li{display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 16px;position:relative;min-width:0}
+.im-list li+li::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+.im-list .lab{flex:1;min-width:0;font:500 15px/20px var(--f-ui);overflow-wrap:anywhere}
+.im-list small{display:block;font-size:13px;line-height:18px;font-weight:400;color:var(--muted)}
+.im-list .pill{flex:none}
+.im-run{display:flex;flex-direction:column;gap:12px;padding:20px 0 6px}
+.im-run b{font:600 17px/22px var(--f-ui);font-variant-numeric:tabular-nums}
+.im-bar{height:8px;border-radius:8px;background:var(--fill);overflow:hidden}
+.im-bar i{display:block;height:100%;width:0;border-radius:8px;background:var(--a);transition:width .2s linear}
+/* a long name of a column or a stage gets the room, the drop-down the rest */
+.im .cx-in .irow .lab{overflow-wrap:anywhere}
+.im .cx-in .selw{max-width:52%}
+
+@media (max-width:860px){
+  .ag-h{top:calc(env(safe-area-inset-top,0px) + 56px);padding-right:8px}
+  .ag-box{font-size:16px;line-height:1.5}
+  .cx-go .btn{flex:1 1 auto}
+  .cx-ud{gap:0}
+  .cx-edit.two .cx-ud{flex-direction:column}
+  .cx-f{grid-template-columns:minmax(0,1fr);gap:6px}
+  .cx-edit{gap:6px;padding:8px 10px 8px 6px}
+  .im-paste .inp{font-size:16px}
+  .im-tiles button{padding:9px 10px}
+}
+/* ---------- tidy up (83_tidy.js) ---------- */
+.ty{display:flex;flex-direction:column;gap:22px}
+.ty .grp>.btn{align-self:flex-start;margin-top:12px}
+.ty .grp>.grp-f{padding-top:0;margin-bottom:8px}
+.ty .im-list li{padding:2px 6px 2px 12px}
+.ty .im-list .lab{padding:7px 0;cursor:pointer}
+.ty .im-list li+li::before{left:52px}
+.ty-ok{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:26px 16px 30px}
+.ty-ok .ico{width:44px;height:44px;padding:9px;box-sizing:border-box;border-radius:50%;background:var(--ok-soft,var(--fill));color:var(--green-t,var(--ok));margin-bottom:6px}
+.ty-ok b{font:600 17px/22px var(--f-ui)}

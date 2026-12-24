@@ -1,0 +1,33 @@
+<!doctype html>
+<html><head><title>Apply: Account Executive</title></head>
+<body>
+<!-- permission.html?<name>: one question about the right to work, some already filled in by the page, as portals and browsers do -->
+<form id="application-form" onsubmit="event.preventDefault(); document.body.innerHTML='<h1>Thank you for applying!</h1>';">
+  <label for="resume">Resume/CV *</label><input type="file" id="resume" name="resume" required>
+  <label for="nm">Full name *</label><input id="nm" name="name" required>
+  <label for="em">Email *</label><input id="em" type="email" name="email" required>
+  <div id="ask"></div>
+  <button type="submit">Submit application</button>
+</form>
+<script>
+const radio = (q, on) => `<fieldset><legend>${q}</legend><label><input type="radio" name="r" value="1" ${on ? 'checked' : ''}> Yes</label>
+  <label><input type="radio" name="r" value="0"> No</label></fieldset>`;
+const list = (q, on, a = 'Yes', b = 'No') => `<label for="s">${q}</label><select id="s"><option value="">Select...</option><option value="1" ${on ? 'selected' : ''}>${a}</option>
+  <option value="0">${b}</option></select>`;
+const ASK = {
+  open: radio('Do you have the right to work in the country of this job?') + list('Will you now or in the future need a visa sponsor?'),
+  radio: radio('Do you have the right to work in Germany?', true),
+  select: list('Are you authorised to work in Germany?', true),
+  words: list('Are you authorised to work in Ireland?', true, 'Yes, without sponsorship', 'No'),
+  box: '<label><input type="checkbox" checked> I confirm that I have the right to work in Germany</label>',
+  consent: '<label><input type="checkbox" required> I agree and confirm that I have the right to work in Germany without sponsorship *</label>',
+  lands: '<fieldset><legend>In which countries do you have the right to work?</legend><label><input type="checkbox"> Ireland</label><label><input type="checkbox" checked> Germany</label></fieldset>',
+  combo: `<div><label for="c">Do you need visa sponsorship in Germany?</label><div><div class="select__single-value">No</div><input id="c" role="combobox"></div></div>`,
+  aria: `<div role="radiogroup" aria-label="Do you have the right to work in Germany?"><span role="radio" aria-checked="true">Yes</span><span role="radio" aria-checked="false">No</span></div>`,
+  upload: radio('Do you have the right to work in Germany?'),
+};
+const which = location.search.slice(1);
+document.getElementById('ask').innerHTML = ASK[which];
+if (which === 'upload') document.getElementById('resume').addEventListener('change', () => { document.querySelector('[name=r]').checked = true; });
+</script>
+</body></html>

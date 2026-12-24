@@ -1,0 +1,307 @@
+/* ---------- the Applications screen: html 11_board, js 20_board and 76_crm ----------
+   Every class here starts with ap- (or kc for a card on the board). Written for a phone first; a computer gets more from 861 px on.
+   Useful elsewhere: .ap-rows > li with .ap-b inside = a card of tappable rows, .ap-tag[data-c] = a small coloured word, .ap-dot = a coloured dot,
+   .ap-side = a row that goes on to the side and fades where more is waiting (js 20_board sets .l and .r on it). */
+#v-board{gap:12px}
+#v-board [hidden]{display:none}
+#v-board [data-panel]{gap:10px}
+#apAll{display:flex;flex-direction:column;gap:6px;min-width:0}
+#v-board .head{flex-wrap:nowrap;align-items:center}
+#v-board .head .grow{min-width:0}
+#v-board .head .btn{width:44px;padding:0;flex:none}
+
+/* the five tabs. On a very narrow phone the red number sits on the corner of its tab */
+.ap-tabs{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.ap-tabs::-webkit-scrollbar{display:none}
+.ap-tabs button{flex:1 1 auto;min-width:44px;padding:0 8px;font-size:13px;white-space:nowrap;position:relative}
+.tbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--badge-red);color:#fff;font:700 11px/1 var(--f-ui);font-variant-numeric:tabular-nums;margin-left:5px}
+
+/* ---------- filter ---------- */
+.ap-filters{display:flex;flex-direction:column;min-width:0}
+.ap-bar{display:flex;gap:8px;min-width:0}
+.ap-fixed{display:flex;gap:6px;flex:none}
+.ap-strip{display:flex;gap:8px;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+.ap-strip::-webkit-scrollbar{display:none}
+.ap-strip>*{flex:none}
+.ap-strip button:focus-visible{outline-offset:-3px}
+.ap-strip button[aria-pressed="true"]:focus-visible{outline-color:var(--a-ink)}
+#apStages,#apTlKinds{margin-inline:calc(-1*var(--gutter));padding-inline:var(--gutter)}
+#apPresets{flex:1;margin-right:calc(-1*var(--gutter));padding-right:var(--gutter)}
+.ap-side.r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
+.ap-side.l{-webkit-mask-image:linear-gradient(to right,transparent,#000 32px);mask-image:linear-gradient(to right,transparent,#000 32px)}
+.ap-side.l.r{-webkit-mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 44px),transparent)}
+.ap-chip{all:unset;box-sizing:border-box;flex:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:0 13px;background:var(--panel);font:500 14px/18px var(--f-ui);white-space:nowrap;-webkit-user-select:none;user-select:none}
+.ap-chip b{font-weight:700}
+.ap-chip[aria-pressed="true"]{background:var(--a);color:var(--a-ink)}
+.ap-chip[aria-pressed="true"] .ap-dot{box-shadow:0 0 0 1.5px var(--a-ink)}
+.ap-chip:focus-visible{outline:2px solid var(--blue)}
+.ap-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c,var(--gray));flex:none}
+.ap-n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--a);color:var(--a-ink);font:700 11px/1 var(--f-ui)}
+.ap-strip .lchip{background:none;max-width:none}
+.ap-strip .lchip-x{background:var(--fill)}
+.ap-strip .chipbtn{white-space:nowrap}
+/* 44 px to tap, 36 px to see */
+@media (max-width:860px),(pointer:coarse){
+  .ap-chip,.ap-fixed .btn,.ap-strip .chipbtn,.ap-strip .lchip-x{min-height:44px;border-block:4px solid transparent;background-clip:padding-box}
+  .ap-chip,.ap-fixed .btn{border-radius:18px/22px}
+  .ap-strip .chipbtn{border-radius:10px/14px;min-width:44px}
+  .ap-strip .lchip .chipbtn:not(:last-child){border-radius:10px 0 0 10px/14px 0 0 14px}
+  .ap-strip .lchip-x{border-radius:0 10px 10px 0/0 14px 14px 0}
+}
+.ap-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:12px;align-items:end}
+.ap-f{min-width:0}
+.ap-f .inp{width:100%;height:44px}
+.ap-f-q,.ap-f-sort,.ap-f-fit,.ap-save{grid-column:1/-1}
+.ap-save{display:flex;gap:8px;align-items:flex-end}
+.ap-save[hidden]{display:none}
+.ap-save .ap-f,.ap-day .ap-f{flex:1}
+
+/* ---------- small parts ---------- */
+.ap-empty{align-items:center;text-align:center;padding:32px 20px;gap:8px}
+.ap-empty p{margin:0;color:var(--muted);max-width:48ch}
+.ap-empty .toolbar{justify-content:center;margin-top:8px}
+.ap-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;min-width:0}
+.ap-tag{font:600 12px/16px var(--f-ui);letter-spacing:0;padding:2px 7px;border-radius:6px;background:linear-gradient(var(--c-s) 0 0) var(--panel);color:var(--c-t);overflow-wrap:anywhere}
+.ap-mail{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;line-height:18px;color:var(--muted);min-width:0}
+.ap-mail .ico{width:15px;height:15px;color:var(--c-t)}
+.ap-mail span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-xs{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;line-height:18px;overflow-wrap:anywhere}
+.ap-xs>div{min-width:0}
+.ap-xs span{color:var(--muted)}
+.ap-xs a,.ap-table td a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-block:-13px}
+.ap-late{color:var(--bad-t);font-weight:600}
+.ap-who{margin:0 0 -2px}
+.ap-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px;line-height:19px;color:var(--muted)}
+/* move to another stage: on a card, on a row; the stage itself in the list does the same */
+.ap-mv{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
+.ap-mv .ico{width:18px;height:18px}
+.ap-mv:hover{background:var(--fill);color:var(--ink)}
+.ap-mv:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.ap-st{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;max-width:100%;border-radius:999px}
+.ap-st .pill{overflow:hidden;text-overflow:ellipsis;display:block}
+/* a small arrow: this stage can be changed */
+.ap-st .pill::after{content:"";display:inline-block;width:4px;height:4px;margin:0 1px 3px 6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.ap-st:hover .pill{box-shadow:0 0 0 1px currentColor}
+.ap-st:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+
+/* ---------- a card of rows: the phone list, tasks ---------- */
+.ap-rows{list-style:none;margin:0;padding:0;background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.ap-rows>li{display:flex;flex-wrap:wrap;align-items:center;position:relative;min-width:0}
+.ap-rows>li+li::before{content:"";position:absolute;left:62px;right:0;top:0;border-top:.5px solid var(--line)}
+.ap-b{flex:1 1 0;min-width:0;display:flex;align-items:flex-start;gap:12px;padding:10px 6px 10px 16px;cursor:pointer}
+.ap-b:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:var(--r-row)}
+.ap-b .av{margin-top:3px}
+.ap-b .g,.ap-line .g,.ap-coh .g,.ap-name .g{flex:1;min-width:0;display:block}
+#v-board .t{font:600 16px/21px var(--f-ui);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-board .s{font-size:14px;line-height:19px;font-weight:400;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the place in the list of a phone: a long one wraps */
+#v-board .ap-wr{white-space:normal;overflow-wrap:anywhere}
+.ap-row>.ap-st{margin-right:12px;max-width:42%}
+.ap-row>.pill{margin-right:16px}
+/* on a phone the button says Move, on a card of the board it is an icon */
+.ap-row>.ap-mv{width:auto;min-width:44px;margin-right:6px;padding:0 10px;border-radius:12px;font:500 15px/20px var(--f-ui);color:var(--a-t)}
+.ap-row>.ap-mv .ico,.kc>.ap-mv span{display:none}
+.ap-row>.ap-xs{flex-basis:100%;padding:0 16px 10px 62px}
+
+/* ---------- board ---------- */
+.kc{position:relative;background:var(--panel);border-radius:var(--r-row);box-shadow:var(--shadow);min-width:0;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+.kc:hover{transform:translateY(-1px);box-shadow:var(--shadow-lift)}
+.kc.dragging{opacity:.4}
+.kc-b{padding:11px 12px;cursor:pointer;border-radius:inherit}
+.kc[draggable="true"] .kc-b{cursor:grab}
+.kc-b:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.kc-h{display:flex;align-items:center;gap:8px;min-width:0;padding-right:28px}
+.kc-h .av{width:26px;height:26px;font-size:10.5px}
+.kc-h b{font:600 15px/19px var(--f-ui);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-r{margin-top:6px;font-size:14px;line-height:18px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.kc-m{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;font-size:13px;line-height:18px;color:var(--muted);min-width:0}
+.kc-m>span:first-child{min-width:0;overflow-wrap:anywhere}
+.kc .fitbar{flex:none}
+.kc .fitbar i{width:28px}
+.kc .ap-mv{position:absolute;top:2px;right:2px}
+.kc>.ap-xs{padding:0 12px 11px}
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.ap-bwrap{position:relative;min-width:0}
+.ap-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(224px,1fr);gap:12px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:10px}
+.ap-board:has(.dragging){scroll-snap-type:none}
+.ap-col{scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:220px;padding:0 8px 10px;border-radius:var(--r);background:color-mix(in srgb,var(--panel) 50%,transparent);box-shadow:inset 0 0 0 .5px var(--line)}
+.ap-col.over{outline:2px dashed var(--a-pop);outline-offset:-3px}
+.ap-col h3{display:flex;align-items:center;gap:8px;min-width:0;padding:12px 8px 2px;font:600 15px/20px var(--f-ui);letter-spacing:-.016em}
+.ap-col h3 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-nil{margin:0;padding:20px 8px;text-align:center;font-size:13px;color:var(--muted)}
+/* arrows to the stages that do not fit. They stay in the window however long the columns are, a little below the middle: the handle of the assistant is in the middle */
+.ap-arrows{position:sticky;top:64vh;z-index:3;height:0;display:flex;justify-content:space-between;pointer-events:none}
+.ap-arrows .iconbtn{visibility:hidden;margin-top:-20px;background:var(--mat-thick);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--shadow-float);border:.5px solid var(--mat-line)}
+.ap-bwrap:has(.ap-board.l) .iconbtn:first-child,.ap-bwrap:has(.ap-board.r) .iconbtn:last-child{visibility:visible;pointer-events:auto}
+
+/* ---------- list on a computer ---------- */
+.ap-table{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);min-width:0}
+.ap-table table{border-collapse:separate;border-spacing:0}
+.ap-table th{position:sticky;top:70px;z-index:2;padding:0;white-space:nowrap;background:var(--mat-thick);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.ap-table th:first-child{border-top-left-radius:var(--r)}
+.ap-table th:last-child{border-top-right-radius:var(--r)}
+.ap-table th:not(:has(button)){padding:0 10px}
+.ap-table th button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-radius:10px}
+.ap-table th button:hover,.ap-table th[aria-sort] button{color:var(--ink)}
+.ap-table th button:focus-visible{outline:2px solid var(--blue);outline-offset:-4px}
+.ap-table th .ico{width:13px;height:13px;stroke-width:2.6}
+.ap-table td{border-color:var(--line);padding:6px 10px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.ap-table :is(th,td):first-child{padding-left:8px}
+.ap-table td:first-child{width:38%;max-width:0;min-width:230px;padding-block:3px}
+.ap-table tbody tr{cursor:pointer}
+.ap-table tbody tr:hover td{background:var(--fill)}
+.ap-table tbody tr:last-child td:first-child{border-bottom-left-radius:var(--r)}
+.ap-table tbody tr:last-child td:last-child{border-bottom-right-radius:var(--r)}
+.ap-name{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 8px;border-radius:10px}
+.ap-name:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+#v-board .ap-name .t{font-size:15px;line-height:19px}
+#v-board .ap-name .s{font-size:13px;line-height:17px}
+/* each part brings its dot along; the dot of a part that starts a line is outside and not seen */
+.ap-two>span{display:flex;flex-wrap:wrap;margin-left:-12px}
+.ap-two>span>span{position:relative;max-width:100%;box-sizing:border-box;padding-left:12px;overflow:hidden;text-overflow:ellipsis}
+.ap-two>span>span::before{content:"·";position:absolute;left:0;width:12px;text-align:center}
+.ap-table .ap-mail{margin:0}
+.ap-table .fitbar{vertical-align:middle}
+.ap-table td.c-mail{max-width:230px;width:22%}
+/* js 20_board takes away Source, then Latest email when there is no room. Still too wide (many extra fields): the table scrolls sideways */
+.ap-table.nosrc .c-src,.ap-table.nomail .c-mail{display:none}
+.ap-table.wide{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+.ap-table.wide th{position:static}
+
+/* ---------- companies ---------- */
+.ap-cos{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow)}
+.ap-co{padding:0;gap:0;background:none;box-shadow:none;border-radius:0;position:relative}
+.ap-co+.ap-co::before{content:"";position:absolute;left:62px;right:0;top:0;border-top:.5px solid var(--line)}
+.ap-coh{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px 10px 16px;border-radius:var(--r)}
+.ap-coh:focus-visible,.ap-line:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+/* the stages sit at the right, or below the name when there is no room */
+.ap-coh>span:not(.av){flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.ap-coh .g{flex:1 1 170px}
+.ap-coh .ap-tags{margin:0}
+#v-board .chev{width:16px;height:16px;stroke-width:2.4;color:var(--faint);flex:none;transition:transform .2s var(--ease)}
+#v-board [aria-expanded="true"]>.chev{transform:rotate(90deg)}
+.ap-cob{display:flex;flex-direction:column;gap:10px;padding:4px 16px 14px}
+.ap-in{list-style:none;margin:0;padding:0;border-radius:var(--r-row);box-shadow:inset 0 0 0 .5px var(--sep)}
+.ap-in li+li{border-top:.5px solid var(--line)}
+.ap-line{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:7px 12px;border-radius:var(--r-row)}
+#v-board .ap-in .t{font-size:15px;line-height:20px;font-weight:500}
+#v-board .ap-in .s{font-size:13px;line-height:18px}
+.ap-line .pill{display:block;max-width:50%;overflow:hidden;text-overflow:ellipsis}
+.ap-people{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;min-width:0}
+.ap-people>span{display:flex;flex-wrap:wrap;gap:0 14px;min-width:0}
+.ap-people .linkbtn{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
+
+/* ---------- tasks ---------- */
+#apTasks{gap:18px}
+.ap-group{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ap-h{display:flex;align-items:center;gap:8px;min-width:0;padding:0 4px;font:600 17px/22px var(--f-display);letter-spacing:-.024em}
+.ap-h button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-block:-10px;border-radius:10px}
+.ap-h button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ap-num{font:500 15px/20px var(--f-ui);color:var(--muted)}
+.ap-hr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.ap-all{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:inline-flex;align-items:center;min-height:44px;margin-block:-11px;padding:0 6px;border-radius:10px;font:500 15px/20px var(--f-ui);color:var(--a-t)}
+.ap-all:hover{text-decoration:underline;text-underline-offset:2px}
+.ap-all:disabled{color:var(--muted);cursor:default;text-decoration:none}
+.ap-all:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.ap-task .ap-b{align-items:center}
+.ap-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--c-s);color:var(--c-t)}
+.ap-ic .ico{width:18px;height:18px}
+/* on a phone the day comes first, so it is never cut off */
+#v-board .ap-what{display:flex;gap:8px}
+.ap-what span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap-what b{order:-1;flex:none;font-weight:600;color:var(--c-t)}
+.ap-do{flex:none;display:flex;gap:6px;padding-right:12px}
+.ap-do:empty{display:none}
+.ap-do .btn{padding:0 11px}
+/* a phone has no room for icons: the words are clearer */
+.ap-task .ap-ic,.ap-do .ico{display:none}
+.ap-rows>.ap-task+li::before{left:16px}
+.ap-day{display:flex;gap:8px;align-items:flex-end}
+
+/* ---------- timeline ---------- */
+.ap-tools{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ap-q{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;background:var(--fill);cursor:text}
+.ap-q .ico{width:17px;height:17px;color:var(--muted)}
+.ap-q span{flex:none;font-size:14px;color:var(--muted)}
+.ap-q input{all:unset;flex:1;min-width:0;min-height:44px;font-size:16px;line-height:20px}
+.ap-q:focus-within{outline:2px solid var(--blue);outline-offset:1px}
+#apTlList{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ap-part{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ap-part .ap-h{font-size:15px;line-height:20px}
+.ap-evs{list-style:none;margin:0;padding:6px 0;background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);min-width:0}
+.ap-ev{display:flex;align-items:flex-start;position:relative;min-width:0}
+/* the line that joins the dots */
+.ap-ev::before{content:"";position:absolute;left:20px;top:0;bottom:0;border-left:1px solid var(--sep)}
+.ap-ev:first-child::before{top:18px}.ap-ev:last-child::before,.ap-ev:has(+.morerow)::before{bottom:calc(100% - 18px)}
+.ap-ev .ap-b,.ap-ev .ap-line{gap:12px;padding:8px 14px 8px 16px;min-height:44px;box-sizing:border-box}
+.ap-ev .ap-b{align-items:flex-start}
+.ap-ev .ap-dot{position:relative;margin-top:6px;box-shadow:0 0 0 3px var(--panel)}
+.ap-ev .ap-line{align-items:flex-start}
+.ap-ev .ap-line .chev{margin-top:2px}
+#v-board .ap-ev .t{font-size:15px;line-height:20px;white-space:normal;overflow-wrap:anywhere}
+#v-board .ap-ev .t span{font-weight:400}
+#v-board .ap-ev .s{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.ap-at{flex:none;font-size:13px;line-height:20px;color:var(--muted);white-space:nowrap}
+.ap-ev.late .ap-at,.ap-ev .ap-line .ap-at{color:var(--c-t)}
+.ap-ev .ap-mv{margin-right:6px}
+.ap-evs .morerow{display:block}
+
+@media (max-width:380px){
+  #v-board .head h1{font-size:28px;line-height:34px}
+  .ap-tabs button{padding:0 6px;font-size:12px}
+}
+@media (max-width:340px){
+  #v-board .head h1{font-size:26px}
+  .ap-tabs button{padding:0 3px}
+  .ap-tabs .tbadge{position:absolute;top:1px;right:0;min-width:15px;height:15px;padding:0 3px;font-size:9.5px}
+}
+@media (min-width:861px){
+  #v-board{gap:16px}
+  #apAll{gap:12px}
+  #v-board .head{align-items:flex-end}
+  #v-board .head .btn{width:auto;padding:0 18px}
+  .ap-tabs button{flex:none;padding:0 16px;font-size:14px}
+  .ap-filters{gap:10px}
+  .ap-strip{padding-block:3px;margin-block:-3px}
+  #apStages,#apTlKinds{margin-inline:0;padding-inline:0;flex-wrap:wrap}
+  /* saved and quick filters stay on one line; with a mouse there is a thin bar to move them when they do not fit */
+  #apPresets{margin-right:0;padding-right:0;scrollbar-width:thin}
+  #apPresets::-webkit-scrollbar{display:block;height:8px}
+  .ap-chip{min-height:36px;border-radius:999px;box-shadow:var(--shadow)}
+  .ap-chip:hover{background:var(--raised)}
+  .ap-chip[aria-pressed="true"]{box-shadow:none}
+  .ap-chip[aria-pressed="true"]:hover{background:var(--a);filter:brightness(1.08)}
+  .ap-panel{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));padding:16px}
+  .ap-f .inp{height:40px}
+  .ap-f-q{grid-column:span 2}
+  .ap-f-sort,.ap-f-fit{grid-column:auto}
+  .ap-save{max-width:420px}
+  .ap-cos{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px;background:none;box-shadow:none}
+  .ap-co{background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow)}
+  .ap-co+.ap-co::before{content:none}
+  .ap-coh:hover,.ap-line:hover,.ap-ev:hover .ap-b,.ap-task:hover{background:var(--fill)}
+  .ap-ev .ap-b{border-radius:12px}
+  .ap-do{width:180px;justify-content:flex-end}
+  .ap-do:empty{display:flex}
+  .ap-do .btn{padding:0 13px}
+  .ap-task .ap-ic{display:grid}
+  .ap-do .ico{display:block}
+  .ap-rows>.ap-task+li::before{left:62px}
+  /* one task = one line of three parts: who, what and when, buttons */
+  .ap-task .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);column-gap:16px;align-items:center}
+  .ap-task .ap-what{grid-column:2;grid-row:1/3}
+  .ap-what b{order:0}
+  .ap-tools{flex-direction:row;align-items:center;gap:12px}
+  .ap-q{flex:0 0 300px;min-height:40px}
+  .ap-q input{min-height:40px;font-size:15px}
+  .ap-part{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px}
+  .ap-part .ap-h{align-self:start;padding:15px 0 0 4px}
+}
+/* a mouse needs less room than a finger */
+@media (min-width:861px) and (pointer:fine){
+  .ap-mv{width:32px;height:32px}
+  .kc .ap-mv{top:7px;right:6px}
+  .ap-st{min-height:32px;min-width:0}
+  .ap-xs a,.ap-table td a{min-width:32px;min-height:32px;margin-block:-7px;justify-content:flex-start}
+  .ap-people .linkbtn{min-height:32px}
+}

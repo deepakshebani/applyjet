@@ -1,0 +1,111 @@
+/* ApplyJet: Apple iOS look (20 Dec 2026).
+   Layout: glass sidebar 260px + frosted top bar + content capped at 1360px on desktop; phone: large titles, frosted nav bar,
+   floating glass tab bar (4 tabs + More sheet), sheets slide up from the bottom.
+   Liquid-glass materials only on navigation and controls (sidebar, nav bar, tab bar, sheets, popovers, floating buttons);
+   content sits on solid inset-grouped surfaces. Colours are the iOS system palette for light and dark.
+   The old token names (--a, --a-pop, --ok, --warn, --bad, --vio, --idle, --line, --panel, --raised, --ink, --muted, --faint)
+   are kept because the page's scripts write them into markup. */
+:root{
+  color-scheme:light;
+  /* iOS system palette, light */
+  --ios-bg:#F2F2F7;--ios-grouped:#FFFFFF;--ios-tertiary:#F2F2F7;
+  --ios-label:#000000;--ios-label-2:rgba(60,60,67,.60);--ios-label-3:rgba(60,60,67,.30);
+  --ios-sep:rgba(60,60,67,.29);--ios-fill:rgba(120,120,128,.20);--ios-fill-2:rgba(120,120,128,.16);--ios-fill-3:rgba(118,118,128,.12);
+  --blue:#007AFF;--green:#34C759;--orange:#FF9500;--red:#FF3B30;--yellow:#FFCC00;--purple:#AF52DE;--indigo:#5856D6;--teal:#30B0C7;--pink:#FF2D55;--gray:#8E8E93;
+  /* text-safe tints (Apple increased-contrast values): 4.5:1 or better on grouped surfaces and on their own soft tint */
+  --blue-t:#005CB8;--green-t:#1A7431;--orange-t:#B02E00;--red-t:#C40018;--purple-t:#8944AB;--indigo-t:#3634A3;--teal-t:#00697B;--pink-t:#C2003A;--gray-t:#6C6C70;
+  /* materials */
+  --mat:rgba(255,255,255,.72);--mat-thick:rgba(250,250,252,.86);--mat-edge:rgba(255,255,255,.65);--mat-line:rgba(60,60,67,.14);
+  --blur:blur(24px) saturate(180%);
+  --wash-1:rgba(0,122,255,.13);--wash-2:rgba(175,82,222,.10);--wash-3:rgba(48,176,199,.12);
+  --scrim:rgba(0,0,0,.28);
+  --hud:rgba(28,28,30,.92);--hud-ink:#FFFFFF;--hud-link:#409CFF;
+
+  /* page tokens */
+  --bg:var(--ios-bg);--panel:var(--ios-grouped);--raised:var(--ios-tertiary);--fill:var(--ios-fill-3);
+  --ink:var(--ios-label);--muted:#636366;--faint:var(--gray);--line:rgba(60,60,67,.16);--sep:var(--ios-sep);
+  --ok:var(--green);--ok-t:var(--green-t);--ok-soft:rgba(52,199,89,.14);
+  --warn:var(--orange);--warn-t:var(--orange-t);--warn-soft:rgba(255,149,0,.14);
+  --bad:var(--red);--bad-t:var(--red-t);--bad-soft:rgba(255,59,48,.12);
+  --vio:var(--indigo);--vio-t:var(--indigo-t);--vio-soft:rgba(88,86,214,.13);
+  --pur:var(--purple);--pur-t:var(--purple-t);--pur-soft:rgba(175,82,222,.13);
+  --idle:var(--gray);--idle-t:#48484A;--idle-soft:rgba(120,120,128,.14);
+  /* accent (default systemBlue). --a = filled controls (white text 4.7:1), --a-pop = vivid tint, --a-t = tinted text */
+  --a-pop:#007AFF;--a:#0071E3;--a-t:#0066CC;--a-soft:rgba(0,122,255,.12);--a-deep:#0058B0;--a-ink:#FFFFFF;
+  /* --a-ghost: accent text on its own soft tint (ghost buttons, tags, active tab): the deep accent in light, the bright tint in dark */
+  --a-ghost:var(--a-deep);--badge-red:#D70015;
+  --f-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+  --f-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter",system-ui,"Segoe UI",Roboto,sans-serif;
+  --f-num:var(--f-ui);
+  --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --paper:#ffffff;--paper-ink:#141414;
+  --r:22px;--r-row:14px;--r-chip:10px;
+  --shadow:0 .5px 0 rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.04),0 8px 24px -16px rgba(0,0,0,.16);
+  --shadow-lift:0 2px 4px rgba(0,0,0,.05),0 18px 40px -20px rgba(0,0,0,.26);
+  --shadow-float:0 10px 36px -12px rgba(0,0,0,.22),0 1px 2px rgba(0,0,0,.06);
+  --ease:cubic-bezier(.32,.72,0,1);--dur:300ms;
+  --side-w:260px;--content-max:1360px;--gutter:24px;--tabbar-h:64px;
+  /* edge assistant + legacy glass names */
+  --grad:var(--a);--glass:var(--mat-thick);--glass-2:var(--fill);--glass-line:var(--mat-line);--glass-edge:var(--line);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --ios-bg:#000000;--ios-grouped:#1C1C1E;--ios-tertiary:#2C2C2E;
+  --ios-label:#FFFFFF;--ios-label-2:rgba(235,235,245,.60);--ios-label-3:rgba(235,235,245,.30);
+  --ios-sep:rgba(84,84,88,.65);--ios-fill:rgba(120,120,128,.36);--ios-fill-2:rgba(120,120,128,.32);--ios-fill-3:rgba(118,118,128,.24);
+  --blue:#0A84FF;--green:#30D158;--orange:#FF9F0A;--red:#FF453A;--yellow:#FFD60A;--purple:#BF5AF2;--indigo:#5E5CE6;--teal:#40C8E0;--pink:#FF375F;--gray:#8E8E93;
+  --blue-t:#6CB6FF;--green-t:#30DB5B;--orange-t:#FFB340;--red-t:#FF8A80;--purple-t:#DD99FF;--indigo-t:#A5A3FF;--teal-t:#5DE6FF;--pink-t:#FF8FA6;--gray-t:#B8B8BD;
+  --mat:rgba(28,28,30,.72);--mat-thick:rgba(30,30,32,.86);--mat-edge:rgba(255,255,255,.08);--mat-line:rgba(255,255,255,.10);
+  --wash-1:rgba(10,132,255,.20);--wash-2:rgba(191,90,242,.14);--wash-3:rgba(64,200,224,.12);
+  --scrim:rgba(0,0,0,.52);
+  --hud:rgba(58,58,60,.94);--hud-ink:#FFFFFF;--hud-link:#64B0FF;
+  --muted:rgba(235,235,245,.62);--line:rgba(84,84,88,.5);
+  --ok-soft:rgba(48,209,88,.20);--warn-soft:rgba(255,159,10,.20);--bad-soft:rgba(255,69,58,.20);--vio-soft:rgba(94,92,230,.24);--pur-soft:rgba(191,90,242,.22);--idle-soft:rgba(142,142,147,.22);
+  --a-pop:#0A84FF;--a:#0071E3;--a-t:#409CFF;--a-soft:rgba(10,132,255,.20);--a-deep:#0A3D7A;--a-ink:#FFFFFF;
+  --a-ghost:var(--a-t);--idle-t:var(--gray-t);
+  --paper:#ffffff;--paper-ink:#141414;
+  --shadow:0 0 0 .5px rgba(255,255,255,.05);
+  --shadow-lift:0 0 0 .5px rgba(255,255,255,.08),0 18px 40px -20px rgba(0,0,0,.8);
+  --shadow-float:0 10px 36px -12px rgba(0,0,0,.8),0 0 0 .5px rgba(255,255,255,.08);
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ios-bg:#000000;--ios-grouped:#1C1C1E;--ios-tertiary:#2C2C2E;
+  --ios-label:#FFFFFF;--ios-label-2:rgba(235,235,245,.60);--ios-label-3:rgba(235,235,245,.30);
+  --ios-sep:rgba(84,84,88,.65);--ios-fill:rgba(120,120,128,.36);--ios-fill-2:rgba(120,120,128,.32);--ios-fill-3:rgba(118,118,128,.24);
+  --blue:#0A84FF;--green:#30D158;--orange:#FF9F0A;--red:#FF453A;--yellow:#FFD60A;--purple:#BF5AF2;--indigo:#5E5CE6;--teal:#40C8E0;--pink:#FF375F;--gray:#8E8E93;
+  --blue-t:#6CB6FF;--green-t:#30DB5B;--orange-t:#FFB340;--red-t:#FF8A80;--purple-t:#DD99FF;--indigo-t:#A5A3FF;--teal-t:#5DE6FF;--pink-t:#FF8FA6;--gray-t:#B8B8BD;
+  --mat:rgba(28,28,30,.72);--mat-thick:rgba(30,30,32,.86);--mat-edge:rgba(255,255,255,.08);--mat-line:rgba(255,255,255,.10);
+  --wash-1:rgba(10,132,255,.20);--wash-2:rgba(191,90,242,.14);--wash-3:rgba(64,200,224,.12);
+  --scrim:rgba(0,0,0,.52);
+  --hud:rgba(58,58,60,.94);--hud-ink:#FFFFFF;--hud-link:#64B0FF;
+  --muted:rgba(235,235,245,.62);--line:rgba(84,84,88,.5);
+  --ok-soft:rgba(48,209,88,.20);--warn-soft:rgba(255,159,10,.20);--bad-soft:rgba(255,69,58,.20);--vio-soft:rgba(94,92,230,.24);--pur-soft:rgba(191,90,242,.22);--idle-soft:rgba(142,142,147,.22);
+  --a-pop:#0A84FF;--a:#0071E3;--a-t:#409CFF;--a-soft:rgba(10,132,255,.20);--a-deep:#0A3D7A;--a-ink:#FFFFFF;
+  --a-ghost:var(--a-t);--idle-t:var(--gray-t);
+  --paper:#ffffff;--paper-ink:#141414;
+  --shadow:0 0 0 .5px rgba(255,255,255,.05);
+  --shadow-lift:0 0 0 .5px rgba(255,255,255,.08),0 18px 40px -20px rgba(0,0,0,.8);
+  --shadow-float:0 10px 36px -12px rgba(0,0,0,.8),0 0 0 .5px rgba(255,255,255,.08);
+}
+/* Accents: same data-accent values the page already stores. forest = Blue (default), ocean = Indigo, plum = Purple, ember = Orange, teal = Teal */
+:root[data-accent="ocean"]{--a-pop:#5856D6;--a:#5856D6;--a-t:#3634A3;--a-soft:rgba(88,86,214,.12);--a-deep:#3634A3;--a-ink:#fff}
+:root[data-accent="plum"]{--a-pop:#AF52DE;--a:#8944AB;--a-t:#8944AB;--a-soft:rgba(175,82,222,.12);--a-deep:#5E2D78;--a-ink:#fff}
+:root[data-accent="ember"]{--a-pop:#FF9500;--a:#C93400;--a-t:#C93400;--a-soft:rgba(255,149,0,.14);--a-deep:#8A2A00;--a-ink:#fff}
+:root[data-accent="teal"]{--a-pop:#30B0C7;--a:#00788A;--a-t:#007A8F;--a-soft:rgba(48,176,199,.14);--a-deep:#005666;--a-ink:#fff}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"])[data-accent="ocean"]{--a-pop:#5E5CE6;--a:#5856D6;--a-t:#A5A3FF;--a-soft:rgba(94,92,230,.24);--a-deep:#2E2C8A}
+  :root:not([data-theme="light"])[data-accent="plum"]{--a-pop:#BF5AF2;--a:#8944AB;--a-t:#DA8FFF;--a-soft:rgba(191,90,242,.22);--a-deep:#4C2163}
+  :root:not([data-theme="light"])[data-accent="ember"]{--a-pop:#FF9F0A;--a:#FF9F0A;--a-t:#FFB340;--a-soft:rgba(255,159,10,.20);--a-deep:#6B2A00;--a-ink:#000}
+  :root:not([data-theme="light"])[data-accent="teal"]{--a-pop:#40C8E0;--a:#00788A;--a-t:#5DE6FF;--a-soft:rgba(64,200,224,.20);--a-deep:#004A57}
+}
+:root[data-theme="dark"][data-accent="ocean"]{--a-pop:#5E5CE6;--a:#5856D6;--a-t:#A5A3FF;--a-soft:rgba(94,92,230,.24);--a-deep:#2E2C8A}
+:root[data-theme="dark"][data-accent="plum"]{--a-pop:#BF5AF2;--a:#8944AB;--a-t:#DA8FFF;--a-soft:rgba(191,90,242,.22);--a-deep:#4C2163}
+:root[data-theme="dark"][data-accent="ember"]{--a-pop:#FF9F0A;--a:#FF9F0A;--a-t:#FFB340;--a-soft:rgba(255,159,10,.20);--a-deep:#6B2A00;--a-ink:#000}
+:root[data-theme="dark"][data-accent="teal"]{--a-pop:#40C8E0;--a:#00788A;--a-t:#5DE6FF;--a-soft:rgba(64,200,224,.20);--a-deep:#004A57}
+
+/* Solid look (Customize > Look), reduced transparency, or no backdrop-filter: opaque materials */
+html[data-look="classic"]{--mat:var(--panel);--mat-thick:var(--panel);--blur:none}
+@media (prefers-reduced-transparency:reduce){:root{--mat:var(--panel);--mat-thick:var(--panel);--blur:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--mat:var(--panel);--mat-thick:var(--panel)}}
+

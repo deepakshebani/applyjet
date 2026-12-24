@@ -1,0 +1,81 @@
+/* ---------- agents: the screen and the sheet of one agent (44_agents.js). Rows are the kit's .irow in a .grp-b ---------- */
+/* the small round dot in the board's column titles */
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--idle);flex:none}
+
+/* what is going on on the left, the office and the activity on the right; one column when there is no room for two */
+.aglay{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.agcol{display:flex;flex-direction:column;gap:24px;min-width:0}
+.agbox{display:flex;flex-direction:column;gap:8px;min-width:0}
+.agbox:empty{display:none}
+.agbox .grp-f,.agsh .grp-f{margin:0}
+.agn,.agname,.aglay .lab small,.agsh .lab small{overflow-wrap:anywhere}
+.agh{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 4px 0 16px;margin:0}
+.agh h2,.agfold{font:600 17px/22px var(--f-display);letter-spacing:-.024em}
+.agh h2{margin-right:auto;min-width:0}
+.agfold{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-height:32px;font:600 17px/22px var(--f-display);letter-spacing:-.024em;border-radius:8px}
+.agfold .ico{width:16px;height:16px;stroke-width:2.4;color:var(--muted);margin-right:12px;transition:transform .2s var(--ease)}
+.agfold[aria-expanded="true"] .ico{transform:rotate(90deg)}
+.agfold:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* icon tile in the colour of the room the agent sits in */
+.irow .ic.agt{background:var(--c);position:relative}
+.agalert{position:absolute;right:-4px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--badge-red);box-shadow:0 0 0 2px var(--panel)}
+/* round sign in front of a line: done, warning, failed, note */
+.agm{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--c-s);color:var(--c-t);font:700 13px/1 var(--f-ui)}
+.agm .ico{width:12px;height:12px;stroke-width:3}
+.agbar{display:block;height:4px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:7px}
+.agbar i{display:block;height:100%;border-radius:4px;background:var(--a-pop);transition:width .6s var(--ease)}
+.ag-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* one agent in the list */
+button.agrow{align-items:flex-start;padding-block:10px}
+.agrow .ic{margin-top:2px}
+.agn{font-weight:600}
+.agsaid{display:flex;align-items:center;gap:6px;min-width:0;margin-top:3px;font-size:14px;line-height:18px;color:var(--muted)}
+.agsaid .agm{width:16px;height:16px;font-size:11px}
+.agsaid .agm .ico{width:10px;height:10px}
+.agsaid>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.agside{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;align-self:center}
+.agw{font-size:13px;line-height:18px;color:var(--muted);white-space:nowrap}
+.agrow>.chev{align-self:center}
+.agname{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.agrow.off .ic,.agrow.off .agn{opacity:.6}
+
+/* a problem: what happened, how to fix it, what to do */
+.agprob{display:flex;gap:12px;padding:12px 16px 14px;position:relative}
+.agprob+.agprob::before{content:"";position:absolute;left:48px;right:0;top:0;border-top:.5px solid var(--sep)}
+.agpb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:20px}
+.agpt{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:13px;line-height:20px;color:var(--muted)}
+.aglink{all:unset;cursor:pointer;font:600 15px/20px var(--f-ui);color:var(--ink);border-radius:4px;min-height:24px;display:inline-flex;align-items:center}
+.aglink:hover{color:var(--a-t)}
+.aglink:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.agfix{color:var(--muted);font-size:14px;line-height:19px}
+.agfix b{font-weight:600;color:var(--ink)}
+.agbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+
+/* runs, notes and activity */
+.irow.agline{align-items:flex-start;padding-block:10px}
+.agline>.agm{margin-top:1px}
+.irow.agline .lab{font-size:15px;line-height:20px}
+.irow.agline+.irow.agline::before{left:48px}
+.agcut,.agrow .lab .agcut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+
+/* the sheet */
+.agsh{display:flex;flex-direction:column;gap:20px;--a-ghost:color-mix(in srgb,var(--a-t) 80%,var(--ink))}
+.agsh>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+.agsh>div:empty{display:none}
+.agsh #agShTop{gap:16px}
+/* a sheet is dark glass in dark mode: the groups on it have to be a step lighter to be seen, and the text of the tinted buttons stronger */
+.agsh .grp-b{background:var(--panel);background:light-dark(var(--panel),var(--raised))}
+.agwhat{font-size:16px;line-height:22px;outline:none}
+.agrun .lab{font-size:15px;line-height:20px}
+.agrun .btn{flex:none}
+
+@media (max-width:1180px){.aglay{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .aglay,.agcol{gap:20px}
+  .agfold,.agh{min-height:44px}
+  .agbox{gap:4px}
+  .aglink{min-width:44px;min-height:44px;margin-block:-10px}
+  .agpt{line-height:24px}
+}

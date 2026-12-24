@@ -1,0 +1,16 @@
+{
+ "id": "demo-nora",
+ "name": "Nora Byrne",
+ "email": "nora.byrne@example.com",
+ "phone": "+353 20 915 0147",
+ "city": "Cork, Ireland",
+ "status": "active",
+ "plan": "Full service, 3 months (made-up example)",
+ "start": "2026-12-01",
+ "end": "2027-02-28",
+ "permission": "Irish citizen, needs no permit",
+ "consent_on": "2026-12-01",
+ "notes": "A made-up person for the tests and the documents. No tool works for a client whose id starts with demo- on its own.",
+ "created": "2026-12-01T09:00:00Z",
+ "updated": "2026-12-22T17:30:00Z"
+}

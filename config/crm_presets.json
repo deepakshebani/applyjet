@@ -1,0 +1,1002 @@
+{
+ "_about": "CRMs and other places ApplyJet can send applications to. The dashboard uses name, file, how, stages and needs (a file you import); tools/connect.py uses api (automatic sync). {company} style places are filled from the application: the list is in docs/connections.md. Never put a key here: key_env is the NAME of an environment variable.",
+ "presets": [
+  {
+   "id": "hubspot",
+   "name": "HubSpot",
+   "kind": "crm",
+   "note": "Applications become deals",
+   "file": {
+    "name": "applyjet-hubspot-deals",
+    "columns": [
+     {
+      "h": "Deal name",
+      "v": "{company} - {role}"
+     },
+     {
+      "h": "Pipeline",
+      "v": "Sales Pipeline"
+     },
+     {
+      "h": "Deal stage",
+      "v": "{stage}"
+     },
+     {
+      "h": "Close date",
+      "v": "{follow_up}"
+     },
+     {
+      "h": "Deal description",
+      "v": "{notes}"
+     }
+    ]
+   },
+   "how": [
+    "In HubSpot open Data Management, Data Integration, then Import data",
+    "Choose Advanced imports, Deals, Single file, and pick the saved file",
+    "Check the columns, give it a name, then Finish import"
+   ],
+   "stages": {
+    "shortlisted": "Appointment scheduled",
+    "tailored": "Appointment scheduled",
+    "applied": "Qualified to buy",
+    "interview": "Presentation scheduled",
+    "offer": "Contract sent",
+    "rejected": "Closed lost",
+    "closed": "Closed lost",
+    "dropped": "Closed lost",
+    "skipped": "Closed lost"
+   },
+   "needs": [
+    {
+     "k": "pipeline",
+     "l": "Pipeline (internal name)",
+     "d": "default"
+    }
+   ],
+   "key_env": "HUBSPOT_TOKEN",
+   "docs": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/deals/guide",
+   "api": {
+    "key_how": "HubSpot: Settings, Integrations, Service Keys. Permissions: crm.objects.deals.read and crm.objects.deals.write.",
+    "base": "https://api.hubapi.com",
+    "headers": {
+     "Authorization": "Bearer {key}"
+    },
+    "pause": 0.12,
+    "find": {
+     "stage": {
+      "method": "GET",
+      "path": "/crm/pipelines/2026-09/deals/{opt.pipeline}/stages",
+      "list": "results",
+      "id": "id",
+      "name": "label"
+     }
+    },
+    "create": {
+     "method": "POST",
+     "path": "/crm/objects/2026-09/deals",
+     "body": {
+      "properties": {
+       "dealname": "{title}",
+       "pipeline": "{opt.pipeline}",
+       "dealstage": "{stage_id}",
+       "description": "{about}"
+      }
+     },
+     "id": "id"
+    },
+    "update": {
+     "method": "PATCH",
+     "path": "/crm/objects/2026-09/deals/{remote_id}",
+     "body": {
+      "properties": {
+       "dealname": "{title}",
+       "pipeline": "{opt.pipeline}",
+       "dealstage": "{stage_id}",
+       "description": "{about}"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "pipedrive",
+   "name": "Pipedrive",
+   "kind": "crm",
+   "note": "Applications become deals",
+   "file": {
+    "name": "applyjet-pipedrive-deals",
+    "columns": [
+     {
+      "h": "Deal title",
+      "v": "{company} - {role}"
+     },
+     {
+      "h": "Organization name",
+      "v": "{company}"
+     },
+     {
+      "h": "Stage",
+      "v": "{stage}"
+     },
+     {
+      "h": "Status",
+      "v": "{outcome}"
+     },
+     {
+      "h": "Expected close date",
+      "v": "{follow_up}"
+     },
+     {
+      "h": "Note",
+      "v": "{notes}"
+     }
+    ]
+   },
+   "how": [
+    "In Pipedrive open the account menu, Tools and apps, Import data, From a spreadsheet",
+    "Say that the file has deals and organizations, then upload it",
+    "Check the columns, then Start import"
+   ],
+   "stages": {
+    "shortlisted": "Qualified",
+    "tailored": "Qualified",
+    "applied": "Contact Made",
+    "interview": "Demo Scheduled",
+    "offer": "Proposal Made",
+    "rejected": "Contact Made",
+    "closed": "Contact Made",
+    "dropped": "Contact Made",
+    "skipped": "Qualified"
+   },
+   "needs": [
+    {
+     "k": "link",
+     "l": "Link of your pipeline page",
+     "d": "",
+     "type": "url"
+    }
+   ],
+   "key_env": "PIPEDRIVE_API_TOKEN",
+   "docs": "https://developers.pipedrive.com/docs/api/v1/Deals",
+   "api": {
+    "key_how": "Pipedrive: your name at the top right, Company settings, Personal preferences, API.",
+    "base": "https://api.pipedrive.com/api/v2",
+    "headers": {
+     "x-api-token": "{key}"
+    },
+    "pause": 0.25,
+    "pick": {
+     "pipeline": [
+      "link",
+      "/pipeline/(\\d+)"
+     ]
+    },
+    "find": {
+     "stage": {
+      "method": "GET",
+      "path": "/stages?pipeline_id={pick.pipeline}&limit=500",
+      "list": "data",
+      "id": "id",
+      "name": "name"
+     }
+    },
+    "create": {
+     "method": "POST",
+     "path": "/deals",
+     "body": {
+      "title": "{title:255}",
+      "pipeline_id": "{pick.pipeline}",
+      "stage_id": "{stage_id}",
+      "status": "{outcome}",
+      "expected_close_date": "{follow_up}"
+     },
+     "id": "data.id"
+    },
+    "update": {
+     "method": "PATCH",
+     "path": "/deals/{remote_id}",
+     "body": {
+      "title": "{title:255}",
+      "stage_id": "{stage_id}",
+      "status": "{outcome}",
+      "expected_close_date": "{follow_up}"
+     }
+    }
+   }
+  },
+  {
+   "id": "salesforce",
+   "name": "Salesforce",
+   "kind": "crm",
+   "note": "Applications become opportunities",
+   "file": {
+    "name": "applyjet-salesforce-opportunities",
+    "columns": [
+     {
+      "h": "Name",
+      "v": "{company} - {role}"
+     },
+     {
+      "h": "StageName",
+      "v": "{stage}"
+     },
+     {
+      "h": "CloseDate",
+      "v": "{follow_up}"
+     },
+     {
+      "h": "Description",
+      "v": "{notes}"
+     }
+    ]
+   },
+   "how": [
+    "Choose Applied and later above: Salesforce wants a close date in every row",
+    "Open Data Loader from Salesforce, sign in and choose Insert, Opportunity",
+    "Pick the saved file, let it match the columns, then Finish"
+   ],
+   "stages": {
+    "shortlisted": "Prospecting",
+    "tailored": "Prospecting",
+    "applied": "Qualification",
+    "interview": "Needs Analysis",
+    "offer": "Negotiation/Review",
+    "rejected": "Closed Lost",
+    "closed": "Closed Lost",
+    "dropped": "Closed Lost",
+    "skipped": "Closed Lost"
+   },
+   "needs": [
+    {
+     "k": "domain",
+     "l": "My Domain address",
+     "d": "",
+     "type": "url"
+    },
+    {
+     "k": "client_id_env",
+     "l": "Variable with the consumer key",
+     "d": "SALESFORCE_CLIENT_ID"
+    }
+   ],
+   "key_env": "SALESFORCE_CLIENT_SECRET",
+   "docs": "https://developer.salesforce.com/docs/platform/api-rest/guide/dome-sobject-create.html",
+   "api": {
+    "key_how": "Salesforce: Setup, External Client App Manager, a new app with OAuth and the Client Credentials Flow. It shows a consumer key and a consumer secret.",
+    "token": {
+     "url": "{opt.domain}/services/oauth2/token",
+     "form": {
+      "grant_type": "client_credentials",
+      "client_id": "{env.client_id_env}",
+      "client_secret": "{key}"
+     },
+     "value": "access_token"
+    },
+    "base": "{token.instance_url}/services/data/v68.0",
+    "headers": {
+     "Authorization": "Bearer {token}"
+    },
+    "create": {
+     "method": "POST",
+     "path": "/sobjects/Opportunity",
+     "body": {
+      "Name": "{title:120}",
+      "StageName": "{stage}",
+      "CloseDate": "{follow_up|date|today}",
+      "Description": "{about}"
+     },
+     "id": "id"
+    },
+    "update": {
+     "method": "PATCH",
+     "path": "/sobjects/Opportunity/{remote_id}",
+     "body": {
+      "Name": "{title:120}",
+      "StageName": "{stage}",
+      "CloseDate": "{follow_up|date|today}",
+      "Description": "{about}"
+     }
+    }
+   }
+  },
+  {
+   "id": "zoho",
+   "name": "Zoho CRM",
+   "kind": "crm",
+   "note": "Applications become deals",
+   "file": {
+    "name": "applyjet-zoho-deals",
+    "columns": [
+     {
+      "h": "Deal Name",
+      "v": "{company} - {role}"
+     },
+     {
+      "h": "Stage",
+      "v": "{stage}"
+     },
+     {
+      "h": "Closing Date",
+      "v": "{follow_up}"
+     },
+     {
+      "h": "Description",
+      "v": "{notes}"
+     }
+    ]
+   },
+   "how": [
+    "In Zoho CRM open Deals",
+    "Beside Create Deal choose Import Deals, then pick the saved file",
+    "Check the columns, then Finish"
+   ],
+   "stages": {
+    "shortlisted": "Qualification",
+    "tailored": "Qualification",
+    "applied": "Needs Analysis",
+    "interview": "Value Proposition",
+    "offer": "Negotiation/Review",
+    "rejected": "Closed Lost",
+    "closed": "Closed Lost",
+    "dropped": "Closed Lost",
+    "skipped": "Closed Lost"
+   },
+   "needs": [
+    {
+     "k": "accounts",
+     "l": "Sign-in address of your region",
+     "d": "https://accounts.zoho.eu",
+     "type": "url"
+    },
+    {
+     "k": "pipeline",
+     "l": "Pipeline (none = you have only one)",
+     "d": "none"
+    },
+    {
+     "k": "client_id_env",
+     "l": "Variable with the client ID",
+     "d": "ZOHO_CLIENT_ID"
+    },
+    {
+     "k": "client_secret_env",
+     "l": "Variable with the client secret",
+     "d": "ZOHO_CLIENT_SECRET"
+    }
+   ],
+   "key_env": "ZOHO_REFRESH_TOKEN",
+   "docs": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html",
+   "api": {
+    "key_how": "api-console.zoho.eu (or .com, .in, .com.au of your region): a Self Client with the scope ZohoCRM.modules.deals.ALL. It gives a client ID, a client secret and a code; the code buys the refresh token (docs/connections.md).",
+    "token": {
+     "url": "{opt.accounts}/oauth/v2/token",
+     "form": {
+      "grant_type": "refresh_token",
+      "client_id": "{env.client_id_env}",
+      "client_secret": "{env.client_secret_env}",
+      "refresh_token": "{key}"
+     },
+     "value": "access_token"
+    },
+    "base": "{token.api_domain}/crm/v8",
+    "headers": {
+     "Authorization": "Zoho-oauthtoken {token}"
+    },
+    "wrong": {
+     "at": "data.0.status",
+     "is": "error"
+    },
+    "create": {
+     "method": "POST",
+     "path": "/Deals",
+     "body": {
+      "data": [
+       {
+        "Deal_Name": "{title:120}",
+        "Stage": "{stage}",
+        "Pipeline": "{opt.pipeline}",
+        "Closing_Date": "{follow_up|date|today}",
+        "Description": "{about}"
+       }
+      ]
+     },
+     "id": "data.0.details.id"
+    },
+    "update": {
+     "method": "PUT",
+     "path": "/Deals/{remote_id}",
+     "body": {
+      "data": [
+       {
+        "Deal_Name": "{title:120}",
+        "Stage": "{stage}",
+        "Pipeline": "{opt.pipeline}",
+        "Closing_Date": "{follow_up|date|today}",
+        "Description": "{about}"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "airtable",
+   "name": "Airtable",
+   "kind": "table",
+   "note": "One row for each application",
+   "file": {
+    "name": "applyjet-airtable",
+    "columns": [
+     {
+      "h": "Company",
+      "v": "{company}"
+     },
+     {
+      "h": "Role",
+      "v": "{role}"
+     },
+     {
+      "h": "Stage",
+      "v": "{stage}"
+     },
+     {
+      "h": "Applied on",
+      "v": "{date}"
+     },
+     {
+      "h": "Follow up",
+      "v": "{follow_up}"
+     },
+     {
+      "h": "Place",
+      "v": "{location}"
+     },
+     {
+      "h": "Found on",
+      "v": "{source}"
+     },
+     {
+      "h": "Fit",
+      "v": "{fit}"
+     },
+     {
+      "h": "Job link",
+      "v": "{link}"
+     },
+     {
+      "h": "Contact",
+      "v": "{contact_name}"
+     },
+     {
+      "h": "Contact email",
+      "v": "{contact_email}"
+     },
+     {
+      "h": "Notes",
+      "v": "{notes}"
+     }
+    ]
+   },
+   "how": [
+    "In Airtable open a base, then Add or import, CSV file",
+    "Pick the saved file: it makes a table with the right columns",
+    "Use that table for the automatic sync too"
+   ],
+   "needs": [
+    {
+     "k": "link",
+     "l": "Link of the table",
+     "d": "",
+     "type": "url"
+    }
+   ],
+   "key_env": "AIRTABLE_TOKEN",
+   "docs": "https://airtable.com/developers/web/api/create-records",
+   "api": {
+    "key_how": "airtable.com/create/tokens: a personal access token with the scope data.records:write, for this base only.",
+    "base": "https://api.airtable.com/v0/{pick.base}/{pick.table}",
+    "headers": {
+     "Authorization": "Bearer {key}"
+    },
+    "pause": 0.25,
+    "pick": {
+     "base": [
+      "link",
+      "(app[A-Za-z0-9]{14})"
+     ],
+     "table": [
+      "link",
+      "(tbl[A-Za-z0-9]{14})"
+     ]
+    },
+    "create": {
+     "method": "POST",
+     "path": "",
+     "body": {
+      "fields": "{columns}",
+      "typecast": true
+     },
+     "id": "id"
+    },
+    "update": {
+     "method": "PATCH",
+     "path": "/{remote_id}",
+     "body": {
+      "fields": "{columns}",
+      "typecast": true
+     }
+    }
+   }
+  },
+  {
+   "id": "notion",
+   "name": "Notion",
+   "kind": "table",
+   "note": "One page for each application, in a database",
+   "file": {
+    "name": "applyjet-notion",
+    "columns": [
+     {
+      "h": "Job",
+      "v": "{company} - {role}"
+     },
+     {
+      "h": "Company",
+      "v": "{company}"
+     },
+     {
+      "h": "Role",
+      "v": "{role}"
+     },
+     {
+      "h": "Stage",
+      "v": "{stage}"
+     },
+     {
+      "h": "Applied on",
+      "v": "{date}"
+     },
+     {
+      "h": "Follow up",
+      "v": "{follow_up}"
+     },
+     {
+      "h": "Place",
+      "v": "{location}"
+     },
+     {
+      "h": "Found on",
+      "v": "{source}"
+     },
+     {
+      "h": "Fit",
+      "v": "{fit}"
+     },
+     {
+      "h": "Job link",
+      "v": "{link}"
+     },
+     {
+      "h": "Contact",
+      "v": "{contact_name}"
+     },
+     {
+      "h": "Contact email",
+      "v": "{contact_email}"
+     },
+     {
+      "h": "Notes",
+      "v": "{notes}"
+     }
+    ]
+   },
+   "how": [
+    "In Notion open Settings, Import, CSV, and pick the saved file: it makes a database",
+    "To add to a database you have: open it, the three dots at the top, Merge with CSV",
+    "Merge adds rows, it never changes the ones you have"
+   ],
+   "needs": [
+    {
+     "k": "link",
+     "l": "Link of the database",
+     "d": "",
+     "type": "url"
+    }
+   ],
+   "key_env": "NOTION_TOKEN",
+   "docs": "https://developers.notion.com/guides/data-apis/create-pages-in-a-data-source",
+   "api": {
+    "key_how": "notion.so/developers: a new internal connection. Then open the database in Notion, the three dots, Connections, and add it there.",
+    "base": "https://api.notion.com/v1",
+    "headers": {
+     "Authorization": "Bearer {key}",
+     "Notion-Version": "2026-12-01"
+    },
+    "pause": 0.35,
+    "pick": {
+     "database": [
+      "link",
+      "([0-9a-f]{8}-?(?:[0-9a-f]{4}-?){3}[0-9a-f]{12})"
+     ]
+    },
+    "find": {
+     "source": {
+      "method": "GET",
+      "path": "/databases/{pick.database}",
+      "value": "data_sources.0.id"
+     },
+     "columns": {
+      "method": "GET",
+      "path": "/data_sources/{find.source}",
+      "list": "properties",
+      "id": "name",
+      "name": "name",
+      "type": "type"
+     }
+    },
+    "shapes": {
+     "title": {
+      "title": [
+       {
+        "text": {
+         "content": "{value:2000}"
+        }
+       }
+      ]
+     },
+     "rich_text": {
+      "rich_text": [
+       {
+        "text": {
+         "content": "{value:2000}"
+        }
+       }
+      ]
+     },
+     "select": {
+      "select": {
+       "name": "{label}"
+      }
+     },
+     "status": {
+      "status": {
+       "name": "{label}"
+      }
+     },
+     "multi_select": {
+      "multi_select": [
+       {
+        "name": "{label}"
+       }
+      ]
+     },
+     "date": {
+      "date": {
+       "start": "{value}"
+      }
+     },
+     "url": {
+      "url": "{value:2000}"
+     },
+     "email": {
+      "email": "{value}"
+     },
+     "number": {
+      "number": "{number}"
+     }
+    },
+    "create": {
+     "method": "POST",
+     "path": "/pages",
+     "body": {
+      "parent": {
+       "type": "data_source_id",
+       "data_source_id": "{find.source}"
+      },
+      "properties": "{columns}"
+     },
+     "id": "id"
+    },
+    "update": {
+     "method": "PATCH",
+     "path": "/pages/{remote_id}",
+     "body": {
+      "properties": "{columns}"
+     }
+    }
+   }
+  },
+  {
+   "id": "monday",
+   "name": "monday.com",
+   "kind": "table",
+   "note": "One item for each application, on a board",
+   "file": {
+    "name": "applyjet-monday",
+    "columns": [
+     {
+      "h": "Name",
+      "v": "{company} - {role}"
+     },
+     {
+      "h": "Company",
+      "v": "{company}"
+     },
+     {
+      "h": "Role",
+      "v": "{role}"
+     },
+     {
+      "h": "Stage",
+      "v": "{stage}"
+     },
+     {
+      "h": "Applied on",
+      "v": "{date}"
+     },
+     {
+      "h": "Follow up",
+      "v": "{follow_up}"
+     },
+     {
+      "h": "Place",
+      "v": "{location}"
+     },
+     {
+      "h": "Found on",
+      "v": "{source}"
+     },
+     {
+      "h": "Fit",
+      "v": "{fit}"
+     },
+     {
+      "h": "Job link",
+      "v": "{link}"
+     },
+     {
+      "h": "Contact",
+      "v": "{contact_name}"
+     },
+     {
+      "h": "Contact email",
+      "v": "{contact_email}"
+     },
+     {
+      "h": "Notes",
+      "v": "{notes}"
+     }
+    ]
+   },
+   "how": [
+    "In monday.com open the board, the arrow beside New item, then Import items",
+    "Pick the saved file and match the columns",
+    "The first column becomes the name of the item"
+   ],
+   "needs": [
+    {
+     "k": "link",
+     "l": "Link of the board",
+     "d": "",
+     "type": "url"
+    }
+   ],
+   "key_env": "MONDAY_TOKEN",
+   "docs": "https://developer.monday.com/api-reference/reference/items",
+   "api": {
+    "key_how": "monday.com: your picture at the top right, Developers, API token.",
+    "base": "https://api.monday.com/v2",
+    "headers": {
+     "Authorization": "{key}",
+     "API-Version": "2026-10"
+    },
+    "pause": 0.25,
+    "pick": {
+     "board": [
+      "link",
+      "/boards/(\\d+)"
+     ]
+    },
+    "wrong": {
+     "at": "errors"
+    },
+    "find": {
+     "columns": {
+      "method": "POST",
+      "path": "",
+      "body": {
+       "query": "query ($board: [ID!]) { boards (ids: $board) { columns { id title type } } }",
+       "variables": {
+        "board": [
+         "{pick.board}"
+        ]
+       }
+      },
+      "list": "data.boards.0.columns",
+      "id": "id",
+      "name": "title",
+      "type": "type"
+     }
+    },
+    "shapes": {
+     "text": "{value}",
+     "long_text": {
+      "text": "{value:2000}"
+     },
+     "status": {
+      "label": "{label}"
+     },
+     "dropdown": {
+      "labels": [
+       "{label}"
+      ]
+     },
+     "date": {
+      "date": "{value}"
+     },
+     "link": {
+      "url": "{value}",
+      "text": "Job ad"
+     },
+     "email": {
+      "email": "{value}",
+      "text": "{value}"
+     },
+     "numbers": "{value}"
+    },
+    "create": {
+     "method": "POST",
+     "path": "",
+     "body": {
+      "query": "mutation ($board: ID!, $name: String!, $values: JSON) { create_item (board_id: $board, item_name: $name, column_values: $values, create_labels_if_missing: true) { id } }",
+      "variables": {
+       "board": "{pick.board}",
+       "name": "{title:255}",
+       "values": "{columns_json}"
+      }
+     },
+     "id": "data.create_item.id"
+    },
+    "update": {
+     "method": "POST",
+     "path": "",
+     "body": {
+      "query": "mutation ($board: ID!, $item: ID!, $values: JSON!) { change_multiple_column_values (board_id: $board, item_id: $item, column_values: $values, create_labels_if_missing: true) { id } }",
+      "variables": {
+       "board": "{pick.board}",
+       "item": "{remote_id}",
+       "values": "{columns_json}"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "webhook",
+   "name": "Any other app (webhook)",
+   "kind": "webhook",
+   "note": "Zapier, Make, n8n or your own address",
+   "file": {
+    "name": "applyjet-applications",
+    "columns": [
+     {
+      "h": "Company",
+      "v": "{company}"
+     },
+     {
+      "h": "Role",
+      "v": "{role}"
+     },
+     {
+      "h": "Stage",
+      "v": "{stage}"
+     },
+     {
+      "h": "Applied on",
+      "v": "{date}"
+     },
+     {
+      "h": "Follow up",
+      "v": "{follow_up}"
+     },
+     {
+      "h": "Place",
+      "v": "{location}"
+     },
+     {
+      "h": "Found on",
+      "v": "{source}"
+     },
+     {
+      "h": "Fit",
+      "v": "{fit}"
+     },
+     {
+      "h": "Job link",
+      "v": "{link}"
+     },
+     {
+      "h": "Contact",
+      "v": "{contact_name}"
+     },
+     {
+      "h": "Contact email",
+      "v": "{contact_email}"
+     },
+     {
+      "h": "Notes",
+      "v": "{notes}"
+     }
+    ]
+   },
+   "how": [
+    "In Zapier, Make or n8n make a flow that starts with a webhook",
+    "Copy its address into the box below"
+   ],
+   "needs": [
+    {
+     "k": "url",
+     "l": "Webhook address",
+     "d": "",
+     "type": "url"
+    }
+   ],
+   "key_env": "",
+   "docs": "",
+   "api": {
+    "base": "{opt.url}",
+    "headers": {
+     "Authorization": "Bearer {key}"
+    },
+    "pause": 0.2,
+    "create": {
+     "method": "POST",
+     "path": "",
+     "body": {
+      "event": "application.created",
+      "client": "{client}",
+      "id": "{id}",
+      "company": "{company}",
+      "role": "{role}",
+      "stage": "{stage}",
+      "status": "{status}",
+      "date": "{date}",
+      "follow_up": "{follow_up}",
+      "link": "{link}",
+      "location": "{location}",
+      "source": "{source}",
+      "fit": "{fit}",
+      "contact": "{contact_name}",
+      "contact_email": "{contact_email}",
+      "notes": "{notes}",
+      "custom": "{custom}"
+     }
+    },
+    "update": {
+     "method": "POST",
+     "path": "",
+     "body": {
+      "event": "application.updated",
+      "client": "{client}",
+      "id": "{id}",
+      "company": "{company}",
+      "role": "{role}",
+      "stage": "{stage}",
+      "status": "{status}",
+      "date": "{date}",
+      "follow_up": "{follow_up}",
+      "link": "{link}",
+      "location": "{location}",
+      "source": "{source}",
+      "fit": "{fit}",
+      "contact": "{contact_name}",
+      "contact_email": "{contact_email}",
+      "notes": "{notes}",
+      "custom": "{custom}"
+     }
+    }
+   }
+  }
+ ]
+}

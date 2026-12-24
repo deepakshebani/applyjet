@@ -1,0 +1,20 @@
+/* ---------- base ---------- */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:80px}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--f-ui);letter-spacing:-.016em;margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+a{color:var(--a-t)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1,h2,h3,h4{margin:0;font-family:var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+p{text-wrap:pretty}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.ico{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+::selection{background:var(--a-soft)}
+
+/* soft colour wash behind content (glass look only): three cheap fixed radial gradients */
+html:not([data-look="classic"]) body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60vmax 44vmax at 8% -6%,var(--wash-1),transparent 62%),
+    radial-gradient(48vmax 40vmax at 100% 10%,var(--wash-2),transparent 60%),
+    radial-gradient(56vmax 44vmax at 70% 108%,var(--wash-3),transparent 62%)}
+

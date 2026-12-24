@@ -1,0 +1,373 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "ApplyJet settings",
+ "description": "What config/applyjet.json, data/settings/config.json and the dashboard's collection config may hold. python tools/config.py check uses it (it knows: type, enum, pattern, minimum, maximum, minLength, maxLength, maxItems, items, properties, required, additionalProperties, $ref; 'means' is the plain wording for a pattern).",
+ "type": "object",
+ "properties": {
+  "profile": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {"type": "string", "maxLength": 80},
+    "prefix": {"type": "string", "maxLength": 60, "description": "First part of the file names"},
+    "role_line": {"type": "string", "maxLength": 80, "description": "The line under the name in the menu"},
+    "contact": {
+     "type": "array",
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "field": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"},
+       "value": {"type": "string", "maxLength": 200}
+      },
+      "required": ["field", "value"]
+     }
+    },
+    "years": {"type": ["string", "number"], "maxLength": 40},
+    "blurb": {"type": "string", "maxLength": 1200},
+    "facts": {"type": "string", "maxLength": 60000, "description": "Fact sheet the page's AI uses; a changed one counts for the tools too (config.py facts)"},
+    "rules": {"type": "string", "maxLength": 20000},
+    "rights": {
+     "type": "array",
+     "maxItems": 60,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "cc": {"type": "string", "pattern": "^([A-Z]{2}|EEA|\\*)$", "means": "a country code such as DE, EU, EEA, or * for every other country"},
+       "may": {"type": "boolean", "description": "May work there today"},
+       "sponsor": {"type": "boolean", "description": "Needs a sponsor there, now or later"},
+       "citizen": {"type": "boolean"},
+       "note": {"type": "string", "maxLength": 200, "description": "For the person only: never in a resume, a letter, a log or a text for an AI"}
+      },
+      "required": ["cc", "may"]
+     },
+     "description": "Where the person may work, one line for each country (tools/world.py)"
+    },
+    "relocate": {"type": "boolean", "description": "A resume for a job in another country may say Open to relocation"}
+   },
+   "description": "Who the candidate is. Defaults come from profile/candidate.json"
+  },
+  "look": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "accent": {"enum": ["forest", "ocean", "plum", "ember", "teal", "custom"]},
+    "hex": {"type": "string", "pattern": "^(#?[0-9A-Fa-f]{6})?$", "means": "a colour such as 1F7A5C"},
+    "surface": {"enum": ["glass", "classic"]},
+    "text": {"enum": ["s", "m", "l"]},
+    "density": {"enum": ["cosy", "compact"]}
+   },
+   "description": "Colours and size of the page"
+  },
+  "layout": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "start": {"enum": ["last", "dash", "board", "find", "res", "out", "clients", "cal", "sched", "ana", "agents", "flow", "set"]},
+    "order": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {"enum": ["last", "dash", "board", "find", "res", "out", "clients", "cal", "sched", "ana", "agents", "flow", "set"]}
+    },
+    "hidden": {
+     "type": "array",
+     "maxItems": 20,
+     "items": {"enum": ["last", "dash", "board", "find", "res", "out", "clients", "cal", "sched", "ana", "agents", "flow", "set"]}
+    },
+    "names": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 40}},
+    "tabs": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {"enum": ["last", "dash", "board", "find", "res", "out", "clients", "cal", "sched", "ana", "agents", "flow", "set"]},
+     "description": "Bottom bar on a phone, up to 4"
+    },
+    "cards": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "order": {
+       "type": "array",
+       "maxItems": 30,
+       "items": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"}
+      },
+      "hidden": {
+       "type": "array",
+       "maxItems": 30,
+       "items": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"}
+      }
+     }
+    },
+    "assistant": {"type": "boolean", "means": "yes or no"},
+    "kpis": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "order": {
+       "type": "array",
+       "maxItems": 30,
+       "items": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"}
+      },
+      "hidden": {
+       "type": "array",
+       "maxItems": 30,
+       "items": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"}
+      }
+     }
+    },
+    "views": {
+     "type": "array",
+     "maxItems": 5,
+     "items": {"enum": ["board", "list", "companies", "tasks", "timeline"]},
+     "description": "Order of the views in Applications"
+    },
+    "links": {
+     "type": "array",
+     "maxItems": 6,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "name": {"type": "string", "minLength": 1, "maxLength": 40},
+       "url": {"type": "string", "maxLength": 400, "pattern": "^(https://[^\\s]+)?$", "means": "a web address that starts with https://"}
+      },
+      "required": ["name", "url"]
+     }
+    }
+   },
+   "description": "Menu, screens and cards of the page"
+  },
+  "pipeline": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "follow_days": {"type": "number", "minimum": 1, "maximum": 60, "description": "Days after applying when a follow-up is due"},
+    "columns": {
+     "type": "array",
+     "maxItems": 30,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "k": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"},
+       "l": {"type": "string", "minLength": 1, "maxLength": 40},
+       "c": {"enum": ["orange", "blue", "indigo", "green", "red", "gray", "purple", "teal", "pink"]},
+       "base": {
+        "enum": ["shortlisted", "tailored", "applied", "interview", "offer", "rejected", "closed", "dropped", "skipped"],
+        "description": "An own stage belongs to this main stage"
+       },
+       "off": {"type": "boolean"}
+      },
+      "required": ["k", "l"]
+     }
+    },
+    "fields": {
+     "type": "array",
+     "maxItems": 30,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "k": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"},
+       "l": {"type": "string", "minLength": 1, "maxLength": 40},
+       "type": {"enum": ["text", "number", "date", "link", "yesno", "choice"]},
+       "opts": {"type": "array", "maxItems": 40, "items": {"type": "string", "maxLength": 80}},
+       "show": {"type": "boolean"}
+      },
+      "required": ["k", "l", "type"]
+     }
+    }
+   },
+   "required": ["columns"],
+   "description": "Stages of an application and own fields"
+  },
+  "resume": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "template": {"enum": ["classic", "modern", "compact"]},
+    "font": {"enum": ["Calibri", "Arial", "Georgia", "Cambria", "Garamond", "Helvetica", "Times New Roman", "Verdana"]},
+    "size": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "name": {"type": "number", "minimum": 12, "maximum": 36},
+      "contact": {"type": "number", "minimum": 7, "maximum": 14},
+      "heading": {"type": "number", "minimum": 8, "maximum": 20},
+      "job": {"type": "number", "minimum": 8, "maximum": 18},
+      "company": {"type": "number", "minimum": 7, "maximum": 16},
+      "body": {"type": "number", "minimum": 8, "maximum": 14}
+     },
+     "required": ["name", "contact", "heading", "job", "company", "body"],
+     "description": "Letter sizes in points"
+    },
+    "page": {"enum": ["auto", "A4", "Letter"], "description": "auto: Letter for a job in the US or Canada, A4 for every other"},
+    "margin": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {"top": {"type": "number", "minimum": 0.5, "maximum": 4}, "side": {"type": "number", "minimum": 0.5, "maximum": 4}},
+     "required": ["top", "side"],
+     "description": "In centimetres"
+    },
+    "space": {"enum": ["tight", "normal", "airy"]},
+    "name_align": {"enum": ["left", "center"]},
+    "heading_caps": {"type": "boolean"},
+    "heading_line": {"type": "boolean"},
+    "color": {"type": "string", "pattern": "^[0-9A-Fa-f]{6}$", "means": "a colour such as 000000", "description": "Colour of the headings"},
+    "sections": {
+     "type": "array",
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "k": {"enum": ["summary", "skills", "experience", "projects", "education", "certifications"]},
+       "l": {"type": "string", "minLength": 1, "maxLength": 60},
+       "on": {"type": "boolean"}
+      },
+      "required": ["k", "l"]
+     }
+    },
+    "contact": {
+     "type": "array",
+     "maxItems": 12,
+     "items": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"},
+     "description": "Which contact details are printed, in this order"
+    },
+    "contact_sep": {"type": "string", "minLength": 1, "maxLength": 10},
+    "file_name": {
+     "type": "string",
+     "maxLength": 120,
+     "minLength": 1,
+     "pattern": "^([^{}/\\\\:*?\\\"<>|]|\\{(name|code|company|role|date)\\})+$",
+     "means": "a file name with only the places {name} {code} {company} {role} {date}",
+     "description": "Name of the resume file"
+    },
+    "letter_name": {
+     "type": "string",
+     "maxLength": 120,
+     "minLength": 1,
+     "pattern": "^([^{}/\\\\:*?\\\"<>|]|\\{(name|code|company|role|date)\\})+$",
+     "means": "a file name with only the places {name} {code} {company} {role} {date}",
+     "description": "Name of the letter file"
+    },
+    "limits": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "pages": {"type": "number", "minimum": 1, "maximum": 5},
+      "ats": {"type": "number", "minimum": 0, "maximum": 100, "description": "Lowest ATS Hound score"},
+      "aim": {"type": "number", "minimum": 0, "maximum": 100, "description": "The score to aim for"},
+      "keywords": {"type": "number", "minimum": 0, "maximum": 100, "description": "Lowest share of the keywords, in percent"}
+     },
+     "required": ["pages", "ats", "aim", "keywords"]
+    }
+   },
+   "required": ["template", "font", "size", "page", "margin", "sections", "contact", "file_name", "letter_name", "limits"],
+   "description": "How resumes and letters look, and what they must reach"
+  },
+  "ai": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "mode": {"enum": ["claude", "paste"], "description": "Who answers in the page"},
+    "name": {"type": "string", "maxLength": 40},
+    "url": {"type": "string", "maxLength": 400, "pattern": "^(https://[^\\s]+)?$", "means": "a web address that starts with https://"},
+    "runner": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "provider": {"enum": ["", "anthropic", "openai", "google", "compatible", "paste"]},
+      "base_url": {
+       "type": "string",
+       "maxLength": 400,
+       "pattern": "^(https://[^\\s]+|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:\\d+)?(/[^\\s]*)?)?$",
+       "means": "an address that starts with https:// (http:// only on this computer)"
+      },
+      "model": {"type": "string", "maxLength": 120},
+      "key_env": {
+       "type": "string",
+       "pattern": "^([A-Z][A-Z0-9_]{1,59})?$",
+       "means": "the NAME of an environment variable in capitals, for example HUBSPOT_TOKEN"
+      }
+     },
+     "description": "For tools/ai.py"
+    }
+   },
+   "description": "Which AI"
+  },
+  "sources": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "sites": {
+     "type": "array",
+     "maxItems": 40,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"},
+       "l": {"type": "string", "minLength": 1, "maxLength": 40},
+       "kind": {"enum": ["indeed", "web", "feed"], "description": "feed: a list of remote jobs, read only when the plan says remote only"},
+       "domain": {
+        "type": "string",
+        "maxLength": 200,
+        "pattern": "^([a-z0-9-]+\\.)+[a-z0-9-]+(/[^\\s]*)?$",
+        "means": "an address such as jobs.ie, without https://"
+       },
+       "cc": {"type": "string", "pattern": "^([A-Z]{2})?$", "means": "a country code such as IE", "description": "Asked only for places in this country"},
+       "on": {"type": "boolean"}
+      },
+      "required": ["id", "l", "kind"]
+     }
+    }
+   },
+   "required": ["sites"],
+   "description": "Where to look for jobs"
+  },
+  "connections": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "list": {
+     "type": "array",
+     "maxItems": 30,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"},
+       "preset": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$", "means": "a short id (letters, digits, - and _)"},
+       "l": {"type": "string", "minLength": 1, "maxLength": 60},
+       "on": {"type": "boolean"},
+       "key_env": {
+        "type": "string",
+        "pattern": "^([A-Z][A-Z0-9_]{1,59})?$",
+        "means": "the NAME of an environment variable in capitals, for example HUBSPOT_TOKEN"
+       },
+       "opts": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 600}},
+       "stages": {"type": "object", "additionalProperties": {"type": "string", "maxLength": 120}}
+      },
+      "required": ["id"]
+     }
+    }
+   },
+   "required": ["list"],
+   "description": "CRMs and other apps for tools/connect.py"
+  }
+ },
+ "definitions": {
+  "item": {
+   "type": "object",
+   "description": "One prompt, agent or skill: prompt.<id>, agent.<id>, skill.<id>",
+   "properties": {
+    "name": {"type": "string", "maxLength": 80},
+    "note": {"type": "string", "maxLength": 2000},
+    "text": {"type": "string", "maxLength": 200000},
+    "on": {"type": "boolean"}
+   }
+  }
+ }
+}

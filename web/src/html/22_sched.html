@@ -1,0 +1,52 @@
+    <!-- SCHEDULE. Plan: js/70_schedule.js fills the boxes and saves each change. Runs: js/41_control.js -->
+    <section class="view" id="v-sched" hidden>
+      <div class="head"><div class="grow"><div class="ht"><h1>Schedule</h1><button type="button" class="help" data-act="help" data-arg="sched" aria-label="How it works" title="How it works"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></button></div><p>When ApplyJet looks for jobs, how many, and what it may do without you.</p></div></div>
+      <div class="seg ios tabs" role="tablist" aria-label="Schedule" data-tabs="sched"><button type="button" role="tab" data-tab="plan">Plan</button><button type="button" role="tab" data-tab="runs">Runs</button></div>
+      <div data-panel="sched:plan" role="tabpanel" aria-label="Plan">
+        <div id="schNote"></div>
+        <p class="visually-hidden" id="schLive" role="status"></p>
+        <div class="schgrid">
+          <div class="schcol">
+            <section class="grp"><div class="sch-top"><h3 class="grp-h">When it runs</h3><span class="sch-sign" data-sign="when"></span></div>
+              <div class="grp-b sch-parts"><div id="schOn"></div><div id="schDays"></div><div id="schSlots"></div><div id="schZone"></div></div><p class="grp-f" id="schWhenF"></p></section>
+            <section class="grp"><h3 class="grp-h">Coming up</h3><div class="grp-b" id="schNext"></div><p class="grp-f" id="schNextF"></p></section>
+            <section class="grp"><div class="sch-top"><h3 class="grp-h">Applications</h3><span class="sch-sign" data-sign="much"></span></div><div class="grp-b" id="schMuch"></div></section>
+          </div>
+          <div class="schcol">
+            <section class="grp"><div class="sch-top"><h3 class="grp-h">When a resume is ready</h3><span class="sch-sign" data-sign="what"></span></div><div class="grp-b" id="schWhat"></div></section>
+            <section class="grp"><div class="sch-top"><h3 class="grp-h">What it looks for</h3><span class="sch-sign" data-sign="look"></span></div>
+              <div class="grp-b sch-parts"><div id="schJobsH"></div><div class="fams" id="schJobs" role="group" aria-label="Job types"></div>
+                <form class="sch-addf" id="schAddJob" hidden><label class="lbl" for="schAddJobT">Name of the job type</label><div class="toolbar"><input class="inp" id="schAddJobT" maxlength="40" autocomplete="off"><button class="btn sm" type="submit">Add</button></div><p class="sch-err" role="alert"></p></form></div></section>
+            <section class="grp" id="schWhere"><div class="sch-top"><h3 class="grp-h">Where</h3><span class="sch-sign" data-sign="where"></span></div>
+              <div class="grp-b sch-parts"><div class="fams" id="schPlaces" role="group" aria-label="Places"></div>
+                <form class="sch-addf" id="schAddPlace" hidden><label class="lbl" for="schAddPlaceT">Place</label><div class="toolbar"><input class="inp" id="schAddPlaceT" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn sm" type="submit" id="schPlaceB">Add</button></div><p class="sch-err" role="alert"></p><p class="sub" id="schPlaceH" role="status"></p><div class="sug" id="schPlaceS" role="group" aria-label="Places that fit"></div>
+                  <div class="sch-land" id="schLandB" hidden><label class="lbl" for="schLandT" id="schLandL">Country</label><div class="toolbar"><input class="inp" id="schLandT" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn sm" type="submit">Add</button></div><p class="sch-err" id="schLandE" role="alert"></p><div class="sug" id="schLandS" role="group" aria-label="Countries that fit"></div></div></form>
+                <div id="schWay"></div><div id="schMoreH"></div>
+                <div class="sch-parts" id="schMore" hidden>
+                  <div id="schFromB"><p class="sch-lab" id="schFromL">Remote from</p><div class="fams" id="schFrom" role="group" aria-labelledby="schFromL"></div>
+                    <form class="sch-addf" id="schAddFrom" hidden><label class="lbl" for="schAddFromT">Country</label><div class="toolbar"><input class="inp" id="schAddFromT" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn sm" type="submit">Add</button></div><p class="sch-err" role="alert"></p><div class="sug" id="schFromS" role="group" aria-label="Countries that fit"></div></form></div>
+                  <div id="schVisa"></div>
+                  <div><p class="sch-lab" id="schLangL">Languages</p><div class="fams" id="schLang" role="group" aria-labelledby="schLangL"></div>
+                    <form class="sch-addf" id="schAddLang" hidden><label class="lbl" for="schAddLangT">Language</label><div class="toolbar"><input class="inp" id="schAddLangT" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn sm" type="submit">Add</button></div><p class="sch-err" role="alert"></p><div class="sug" id="schLangS" role="group" aria-label="Languages that fit"></div></form></div>
+                  <div id="schPay"></div></div></div><p class="grp-f" id="schPlacesF"></p></section>
+            <section class="grp"><div class="sch-top"><h3 class="grp-h">The runner</h3><span class="sch-sign" data-sign="runner"></span></div><div class="grp-b" id="schRunner"></div></section>
+          </div>
+        </div>
+      </div>
+      <div data-panel="sched:runs" role="tabpanel" aria-label="Runs" hidden>
+        <div class="schgrid">
+          <div class="schcol">
+            <section class="grp"><h3 class="grp-h">The runner</h3><div class="grp-b" id="runState"></div></section>
+            <section class="grp"><h3 class="grp-h">Run now</h3>
+              <div class="grp-b sch-parts"><div id="runNow"></div>
+                <div><button type="button" class="irow ibtn noic" id="runAskBtn" data-act="run-ask" aria-expanded="false" aria-controls="runAsk"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg><span>Ask for something else</span></button></div>
+                <form class="sch-addf" id="runAsk" hidden><label class="lbl" for="runAskT">What should it do?</label><textarea class="inp" id="runAskT" rows="3" maxlength="2000" aria-describedby="runAskH"></textarea><p class="sub" id="runAskH">Plain words are fine: I applied to a job today, or look for jobs at one company.</p><p class="sch-err" id="runAskE" role="alert" hidden>Type what it should do first.</p><div class="toolbar"><button class="btn sm" type="submit">Send</button></div></form></div>
+              <p class="grp-f" id="runNowF"></p></section>
+          </div>
+          <div class="schcol">
+            <section class="grp"><h3 class="grp-h">Requests</h3><div class="grp-b sch-parts" id="runReqs"></div></section>
+            <section class="grp"><h3 class="grp-h">History</h3><div class="grp-b"><ul class="run-list" id="runList"><li class="empty">Loading…</li></ul></div></section>
+          </div>
+        </div>
+      </div>
+    </section>

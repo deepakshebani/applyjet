@@ -1,0 +1,13 @@
+        <!-- filled by js/70_schedule.js -->
+        <div class="card c8" id="schedToday" data-card-id="today" role="group" aria-labelledby="tdH">
+          <div class="ch"><h3 id="tdH">Today</h3><span class="sub" id="tdDate"></span><button class="btn sm" type="button" id="tdRun" data-act="td-run"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span>Run now</span></button></div>
+          <div class="td">
+            <div class="td-ring" id="tdRing" role="img" aria-label="Applications sent today">
+              <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="tdArc" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73"/></svg>
+              <div class="c"><b id="tdN">0</b><span>sent today</span></div>
+            </div>
+            <div class="td-facts" id="tdFacts"></div>
+            <div class="td-ch"><p class="td-cap"><span>Last 7 days</span><span class="td-goal" id="tdGoal"></span></p><div id="tdChart" role="img" aria-label="Applications sent in the last 7 days"></div></div>
+          </div>
+          <button type="button" class="td-state" id="tdState" data-v="sched" data-tab-to="runs"><span>The cloud runner</span></button>
+        </div>

@@ -1,0 +1,49 @@
+/* ---------- shared by several screens: chips you can delete, link buttons, the report, the application sheet, the export sheet.
+   The Applications screen itself is in 61_apps.css ---------- */
+.fnamerow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.fnamerow .inp{flex:1 1 180px;min-width:0}
+.fnamerow>div{flex:1 1 150px;min-width:0}.fnamerow>div .inp{width:100%}
+.lchip{display:inline-flex;align-items:stretch;border-radius:var(--r-chip);background:var(--fill);max-width:100%}
+.lchip .chipbtn{min-width:0}
+.lchip .chipbtn:not(:last-child){border-radius:var(--r-chip) 0 0 var(--r-chip)}
+.lchip-x{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:32px;min-height:32px;border-radius:0 var(--r-chip) var(--r-chip) 0;color:var(--muted);flex:none}
+.lchip-x .ico{width:14px;height:14px;stroke-width:2.4}
+.lchip-x:hover{background:var(--ios-fill);color:var(--ink)}
+.lchip-x:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.lchip-x:disabled{opacity:.45;cursor:default}
+.chipbtn .cnum{font-variant-numeric:tabular-nums;opacity:.8;margin-left:2px}
+.fams .chipbtn.addchip:not([aria-pressed="true"]) .ico{display:inline-block}
+.chipbtn.addchip{background:transparent;box-shadow:inset 0 0 0 1px var(--sep);color:var(--a-t)}
+.locadd{gap:8px;flex-wrap:wrap}.locadd .inp{flex:1 1 160px;min-width:0}
+.floc{display:flex;flex-direction:column;gap:6px;min-width:0}
+.linkbtn{all:unset;cursor:pointer;color:var(--a-t);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.linkbtn:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+@media (max-width:767.98px){.linkbtn{min-height:44px;display:inline-flex;align-items:center;vertical-align:middle;max-width:100%}}
+/* report */
+.rpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rpgrid>div{background:var(--raised);border-radius:14px;padding:12px 14px;min-width:0}
+.rpgrid .k{font-size:12.5px;line-height:17px;color:var(--muted)}
+.rpgrid .v{font:700 24px/1.15 var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.rpgrid .s{font-size:12px;line-height:16px;color:var(--muted)}
+.perchips{min-width:0}
+.modal .rpgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.modal .rpgrid .v{font-size:20px}
+/* record sheet */
+.stagebar{display:flex;flex-wrap:wrap;gap:6px}
+.mailbox{background:var(--raised);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:19px;overflow-wrap:anywhere}
+.mrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.linkrow2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.noteform{display:flex;gap:8px;margin:4px 0 12px}.noteform .inp{flex:1;min-width:0}
+.actlog{display:flex;flex-direction:column;min-width:0}
+.tl.act li{overflow-wrap:anywhere}
+/* export sheet */
+.xsheet{gap:16px}
+.xsheet .toolbar{margin-top:2px}
+.xbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.xfn{flex-basis:100%;white-space:pre-line;overflow-wrap:anywhere;font-family:var(--f-mono);font-size:12px}
+.xrep{display:flex;flex-direction:column;gap:6px}
+@media (max-width:860px){
+  .lchip-x{width:44px;min-height:44px}
+  .rpgrid,.modal .rpgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .noteform .btn{flex:none}
+}

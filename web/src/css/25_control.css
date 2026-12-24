@@ -1,0 +1,14 @@
+/* ---------- small parts other screens still use ---------- */
+/* a green or orange tag: 33_quick_resume, 37 and 43 */
+.tag.okt{color:var(--ok-t);background:var(--ok-soft)}
+.tag.warnt{color:var(--warn-t);background:var(--warn-soft)}
+/* the Word file on white pages, and the quick resume form: 33_quick_resume, 34 and 37 */
+.wordview{background:#D1D1D6;border-radius:14px;padding:12px;overflow-x:auto;min-height:120px}
+.wordview .docx-wrapper{background:transparent!important;padding:0!important;align-items:center}
+.wordview section.docx{box-shadow:0 4px 18px rgba(0,0,0,.28);margin:0 auto 14px!important;color:#000}
+.wordview .rv{background:#fff;color:#111;border-radius:6px;padding:18px}
+.qr textarea{width:100%;min-height:96px;resize:vertical;margin:4px 0}
+.qr .qrscore{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.qr .qrwarn{background:var(--warn-soft);color:var(--warn-t);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.qr details pre{white-space:pre-wrap;font:13px/1.45 var(--f-ui);background:var(--raised);border-radius:12px;padding:12px}
+.qr .qrbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

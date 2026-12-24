@@ -1,0 +1,10 @@
+# Required by every ApplyJet tool (python tools/applyjet.py doctor checks them)
+python-docx==1.1.2
+pypdf==4.3.1
+requests==2.32.3
+tzdata>=2025.2,<2030   # the time zones: Windows has no list of its own for Python, and some Linux lists lack the older names (Asia/Calcutta)
+
+# Optional, uncomment to enable:
+# playwright>=1.45      # applyjet apply: fills Greenhouse / Lever / Ashby forms; then run: python -m playwright install chromium
+# pymupdf>=1.24         # page_fill gate (Windows with Microsoft Word only)
+# pywin32>=306          # page_fill gate (Windows with Microsoft Word only)

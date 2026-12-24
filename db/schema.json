@@ -1,0 +1,370 @@
+{
+ "app": "ApplyJet",
+ "version": 3,
+ "note": "The one definition of ApplyJet's data. The database (tools/db.py), the API (tools/api.py) and the tables for other databases are made from this file, and the dashboard keeps to the same names. A field that is not listed here is still kept, as it is. How to change this file: db/README.md.",
+ "types": {
+  "text": "One line of text.",
+  "long": "Text of any length, up to max.",
+  "date": "A day, YYYY-MM-DD. A day with a time is read as the day.",
+  "time": "A moment, ISO 8601, such as 2026-12-31T14:30:00Z. Without a zone it is on the clock of the owner's plan.",
+  "int": "A whole number. \"80\" is read as 80.",
+  "number": "A number. \"4.5\" is read as 4.5.",
+  "bool": "true or false. yes, no, 1 and 0 are read too.",
+  "choice": "One of options. Capitals do not matter. An old word listed in also is read as the option next to it.",
+  "list": "A list of anything.",
+  "map": "Names with values.",
+  "url": "A link that starts with http:// or https://.",
+  "email": "An email address."
+ },
+ "reading": "null and an empty text both mean: not set. true_from: the page writes true and the moment in another field, which is read as that day. A value from an old file that still does not fit is kept as it is and listed by the check.",
+ "ids": "id_from: a new record without an id gets one made from these words, such as acme-sdr. once: adding the same one again gives the one that is there.",
+ "collections": {
+  "clients": {
+   "label": "Clients", "scope": "record", "id_from": ["name"], "note": "A person jobs are applied for. The owner is the client 'me'.",
+   "fields": {
+    "name": {"type": "text", "label": "Name", "required": true, "max": 200},
+    "email": {"type": "email", "label": "Email"},
+    "phone": {"type": "text", "label": "Phone", "max": 60},
+    "city": {"type": "text", "label": "City", "max": 120},
+    "status": {"type": "choice", "label": "Status", "required": true, "options": ["active", "paused", "ended"], "default": "paused"},
+    "plan": {"type": "text", "label": "Service they bought", "max": 200},
+    "start": {"type": "date", "label": "Service starts"},
+    "end": {"type": "date", "label": "Service ends", "note": "The last day. No new work after it; results are still tracked."},
+    "permission": {"type": "text", "label": "Work permission", "max": 500, "note": "In the client's own words. Never on a resume."},
+    "consent_on": {"type": "date", "label": "Agreed to the service on", "note": "They agreed that we keep their details and apply for them. Needed for the status 'active'. A person notes it here or in the dashboard, never a program through the API."},
+    "consent_submit_on": {"type": "date", "label": "Agreed to sending without asking on", "note": "Needed for the schedule mode 'auto_submit'. Not through the API either."},
+    "external": {"type": "map", "label": "Ids in other systems", "note": "{\"hubspot\": {\"id\": \"...\", \"email\": \"...\"}}"},
+    "run": {"type": "map", "label": "Worked on now", "note": "{by, until}: a worker is busy with this client until that time."},
+    "stats": {"type": "map", "label": "Numbers for the list", "note": "{today, week, applied, interview, offer, rejected, waiting, target, last, at, missing}. Worked out from the applications: db.py stats. missing: what must be done before work can start, in plain words."},
+    "notes": {"type": "long", "label": "Notes", "max": 50000}
+   },
+   "indexes": [["status"]]
+  },
+  "applications": {
+   "label": "Applications", "scope": "client", "id_from": ["company", "role"], "note": "One job for one client. The same link, or the same company and role, is the same job.",
+   "fields": {
+    "company": {"type": "text", "label": "Company", "required": true, "max": 200},
+    "role": {"type": "text", "label": "Role", "required": true, "max": 200},
+    "location": {"type": "text", "label": "Place", "max": 200},
+    "way": {"type": "choice", "label": "Way of working", "options": ["onsite", "hybrid", "remote"], "note": "Empty: not said. This one, remote_in and marks are written by the tools (tools/world.py) for showing and counting. Every check reads the place and the job ad again."},
+    "remote_in": {"type": "text", "label": "Remote work is open in", "max": 200, "note": "Such as EMEA. Empty: not stated."},
+    "marks": {"type": "list", "label": "What to know about place, permission, language and pay", "note": "Short texts, such as needs a sponsor in Germany."},
+    "status": {"type": "choice", "label": "Status", "required": true, "options": ["shortlisted", "tailored", "applied", "interview", "offer", "rejected", "dropped", "closed", "skipped"], "default": "shortlisted", "also": {"resume ready": "tailored"}, "note": "Where the job is. dropped: the person said no; closed: the job was gone; skipped: not worth a resume."},
+    "board_stage": {"type": "text", "label": "Own board stage", "max": 60, "note": "An extra column that the person added to the board, inside the status it belongs to."},
+    "source": {"type": "text", "label": "Found on", "max": 200},
+    "date": {"type": "date", "label": "Applied on"},
+    "link": {"type": "url", "label": "Job link"},
+    "resume": {"type": "text", "label": "Resume file", "max": 500},
+    "fit": {"type": "int", "label": "Fit", "min": 0, "max": 100},
+    "priority": {"type": "choice", "label": "Priority", "options": ["high", "med", "low"], "also": {"medium": "med", "normal": ""}, "note": "Empty: normal."},
+    "follow_up": {"type": "date", "label": "Follow up on"},
+    "followed_up": {"type": "date", "label": "Followed up on", "true_from": "followed_up_at"},
+    "followed_up_at": {"type": "time", "label": "Followed up at"},
+    "notes": {"type": "long", "label": "Notes", "max": 50000},
+    "email_summary": {"type": "long", "label": "Last employer email", "max": 5000},
+    "email_tone": {"type": "choice", "label": "Tone of that email", "options": ["positive", "negative", "neutral"]},
+    "email_date": {"type": "date", "label": "Date of that email"},
+    "email_url": {"type": "url", "label": "Link to that email"},
+    "contact_id": {"type": "text", "label": "Linked person", "max": 120, "ref": "contacts"},
+    "contact_name": {"type": "text", "label": "Contact name", "max": 200},
+    "contact_email": {"type": "email", "label": "Contact email"},
+    "warning": {"type": "long", "label": "Know before you act", "max": 5000},
+    "iv_when": {"type": "time", "label": "Interview on"},
+    "iv_format": {"type": "text", "label": "Interview format", "max": 200},
+    "iv_with": {"type": "text", "label": "Interview with", "max": 200},
+    "offer_salary": {"type": "text", "label": "Offer salary", "max": 200},
+    "offer_deadline": {"type": "date", "label": "Answer the offer by"},
+    "offer_location": {"type": "text", "label": "Offer place", "max": 200},
+    "offer_notes": {"type": "long", "label": "Offer notes", "max": 50000},
+    "activity": {"type": "list", "label": "History", "merge": "union", "note": "[{at, type, from, to, note}]: what happened, oldest first."},
+    "custom": {"type": "map", "label": "Own fields", "note": "The extra fields that the person added in Customize."},
+    "ats_score": {"type": "int", "label": "ATS score", "min": 0, "max": 100},
+    "stage": {"type": "choice", "label": "Step of the tools", "options": ["shortlisted", "evaluated", "tailored", "gated", "applied", "followup", "interview", "done"], "note": "How far tools/applyjet.py is with this job. The person's view is status."},
+    "keywords": {"type": "long", "label": "Keywords", "max": 10000},
+    "open_check": {"type": "choice", "label": "Job still open", "options": ["open", "closed", "unknown"]},
+    "open_checked": {"type": "date", "label": "Checked that it is open on"},
+    "open_reason": {"type": "text", "label": "How that was seen", "max": 2000},
+    "jd_file": {"type": "text", "label": "Job ad file", "max": 500},
+    "eval_score": {"type": "number", "label": "Job score", "min": 1, "max": 5},
+    "eval_verdict": {"type": "choice", "label": "Job verdict", "options": ["build", "skip"]},
+    "eval_file": {"type": "text", "label": "Job score file", "max": 500},
+    "eval_reason": {"type": "text", "label": "Reason to build anyway", "max": 2000},
+    "resume_id": {"type": "text", "label": "Resume", "max": 120, "ref": "resumes"},
+    "resume_md": {"type": "text", "label": "Resume source file", "max": 500},
+    "resume_code": {"type": "text", "label": "Company code in file names", "max": 60},
+    "gates": {"type": "map", "label": "Quality checks"},
+    "gates_passed": {"type": "bool", "label": "All checks passed"},
+    "gated_at": {"type": "time", "label": "Checked at"},
+    "approved": {"type": "map", "label": "What the checks approved", "note": "{link, resume, letter}: the form's address and the fingerprints of the files. Only this is sent. forced: a person let it through, so a person sends it."},
+    "sending": {"type": "map", "label": "Sent, not confirmed", "note": "{at, by, state}: Submit was pressed and no confirmation was seen. state: sending or unsure. A person must look."},
+    "letter_needed": {"type": "bool", "label": "Cover letter needed"},
+    "letter": {"type": "text", "label": "Cover letter file", "max": 500},
+    "handoff": {"type": "text", "label": "Waiting for a person", "max": 2000, "note": "Why the tools stopped, such as a login page. The person finishes it."},
+    "applied_via": {"type": "text", "label": "Applied through", "max": 200},
+    "applied_at": {"type": "time", "label": "Logged as applied at"},
+    "confirmation": {"type": "text", "label": "Proof that it was sent", "max": 500},
+    "self_applied": {"type": "bool", "label": "Applied by the person"},
+    "jd": {"type": "long", "label": "Job ad text", "max": 200000},
+    "md": {"type": "long", "label": "Resume text", "max": 200000}
+   },
+   "derived": {
+    "link_key": {"type": "text", "label": "The job link in one form", "note": "Without tracking parameters. The same for every address of one job."},
+    "job_key": {"type": "text", "label": "Company and role in one form"},
+    "country": {"type": "text", "label": "Country", "note": "Worked out from the place, never typed: DE, an area such as EMEA when only that is said, or empty."}
+   },
+   "indexes": [["status"], ["date"], ["link_key"], ["job_key"], ["country"]]
+  },
+  "resumes": {
+   "label": "Resumes", "scope": "client", "id_from": ["company", "role"],
+   "fields": {
+    "company": {"type": "text", "label": "Company", "max": 200},
+    "role": {"type": "text", "label": "Role", "max": 200},
+    "app_id": {"type": "text", "label": "Application", "max": 120, "ref": "applications"},
+    "status": {"type": "choice", "label": "Status", "options": ["ok", "edited", "draft", "final"], "note": "edited: changed by hand on the phone, the files are not made again yet."},
+    "score": {"type": "int", "label": "ATS score", "min": 0, "max": 100},
+    "md": {"type": "long", "label": "Resume text", "max": 200000},
+    "letter": {"type": "long", "label": "Cover letter text", "max": 50000},
+    "jd": {"type": "long", "label": "Job ad text", "max": 200000},
+    "source_file": {"type": "text", "label": "Source file", "max": 500},
+    "source": {"type": "text", "label": "Made by", "max": 200}
+   },
+   "indexes": [["app_id"]]
+  },
+  "contacts": {
+   "label": "People", "scope": "client", "id_from": ["name", "company"], "once": true,
+   "fields": {
+    "name": {"type": "text", "label": "Name", "required": true, "max": 200},
+    "email": {"type": "email", "label": "Email"},
+    "phone": {"type": "text", "label": "Phone", "max": 60},
+    "company": {"type": "text", "label": "Company", "max": 200},
+    "role": {"type": "text", "label": "Role", "max": 200},
+    "linkedin": {"type": "url", "label": "LinkedIn"},
+    "app_id": {"type": "text", "label": "Application", "max": 120, "ref": "applications"},
+    "last_contact": {"type": "date", "label": "Last contact"},
+    "notes": {"type": "long", "label": "Notes", "max": 50000}
+   },
+   "indexes": [["app_id"]]
+  },
+  "outreach": {
+   "label": "Messages", "scope": "client", "note": "Drafts of emails and referral requests. ApplyJet never sends them.",
+   "fields": {
+    "type": {"type": "text", "label": "Kind", "max": 60, "note": "email, referral, follow_up or recruiter."},
+    "status": {"type": "choice", "label": "Status", "options": ["drafted", "sent", "replied"], "default": "drafted", "also": {"draft": "drafted"}},
+    "company": {"type": "text", "label": "Company", "max": 200},
+    "role": {"type": "text", "label": "Role", "max": 200},
+    "app_id": {"type": "text", "label": "Application", "max": 120, "ref": "applications"},
+    "person": {"type": "text", "label": "Person", "max": 200},
+    "email": {"type": "email", "label": "Email"},
+    "profile": {"type": "url", "label": "Their profile"},
+    "subject": {"type": "text", "label": "Subject", "max": 500},
+    "message": {"type": "long", "label": "Message", "max": 50000},
+    "note": {"type": "long", "label": "Note", "max": 20000},
+    "link": {"type": "url", "label": "Job link"},
+    "draft_url": {"type": "url", "label": "The draft in Gmail"}
+   },
+   "indexes": [["app_id"]]
+  },
+  "projects": {
+   "label": "Projects", "scope": "client", "id_from": ["name"], "once": true, "note": "What a resume may show as projects. True ones only.",
+   "fields": {
+    "name": {"type": "text", "label": "Name", "required": true, "max": 200},
+    "order": {"type": "int", "label": "Order"},
+    "source": {"type": "text", "label": "Where it was done", "max": 300},
+    "when": {"type": "text", "label": "When", "max": 60},
+    "summary": {"type": "long", "label": "What was done", "max": 20000},
+    "use_for": {"type": "list", "label": "Good for"},
+    "link": {"type": "url", "label": "Link"}
+   },
+   "indexes": []
+  },
+  "answers": {
+   "label": "Standard answers", "scope": "client", "id_from": ["q"], "once": true, "note": "What to answer on application forms. In the dashboard this is one document, workflow/answers, with items [{q, a}].",
+   "fields": {
+    "q": {"type": "text", "label": "Question", "required": true, "max": 2000},
+    "a": {"type": "long", "label": "Answer", "max": 20000},
+    "order": {"type": "int", "label": "Order"}
+   },
+   "indexes": []
+  },
+  "files": {
+   "label": "Files", "scope": "client", "id_from": ["name"], "note": "Which files there are and where. The files themselves stay in the client's folder.",
+   "fields": {
+    "kind": {"type": "choice", "label": "Kind", "required": true, "options": ["cv", "letter", "jd", "evidence"]},
+    "name": {"type": "text", "label": "File name", "required": true, "max": 300},
+    "application_id": {"type": "text", "label": "Application", "max": 120, "ref": "applications"},
+    "path": {"type": "text", "label": "Place in the client's folder", "max": 500},
+    "url": {"type": "url", "label": "Link"},
+    "sha256": {"type": "text", "label": "Fingerprint (SHA-256)", "max": 64},
+    "size": {"type": "int", "label": "Size in bytes", "min": 0},
+    "made": {"type": "time", "label": "Made at"}
+   },
+   "indexes": [["application_id"]]
+  },
+  "inspirations": {
+   "label": "Resumes to learn from", "scope": "client",
+   "fields": {
+    "company": {"type": "text", "label": "Company", "max": 200},
+    "role": {"type": "text", "label": "Role", "max": 200},
+    "note": {"type": "long", "label": "Note", "max": 20000},
+    "file_name": {"type": "text", "label": "File name", "max": 300},
+    "text": {"type": "long", "label": "Resume text", "max": 200000},
+    "status": {"type": "text", "label": "Status", "max": 60, "note": "analysing, done or failed."},
+    "error": {"type": "text", "label": "What went wrong", "max": 2000},
+    "analysis": {"type": "map", "label": "What makes it good"},
+    "insights": {"type": "map", "label": "Ideas from it"},
+    "added": {"type": "time", "label": "Added at"},
+    "analysed": {"type": "time", "label": "Read at"}
+   },
+   "indexes": []
+  },
+  "settings": {
+   "label": "Settings", "scope": "client", "note": "One document per subject.",
+   "fields": {},
+   "documents": {
+    "schedule": {
+     "label": "When to work and how much",
+     "fields": {
+      "enabled": {"type": "bool", "label": "On"},
+      "timezone": {"type": "text", "label": "Time zone", "max": 60},
+      "days": {"type": "list", "label": "Days", "note": "mon tue wed thu fri sat sun"},
+      "slots": {"type": "list", "label": "Hours", "note": "[{start: \"09:00\", end: \"11:00\"}]"},
+      "daily_target": {"type": "int", "label": "Applications a day", "min": 0, "max": 150},
+      "weekly_target": {"type": "int", "label": "Applications a week", "min": 0, "max": 1000},
+      "max_per_run": {"type": "int", "label": "At most in one run", "min": 0, "max": 100},
+      "mode": {"type": "choice", "label": "Who presses Submit", "options": ["prepare", "auto_submit"], "note": "prepare: everything is made ready and a person presses Submit. auto_submit needs the client's consent_submit_on."},
+      "job_families": {"type": "list", "label": "Kinds of jobs"},
+      "locations": {"type": "list", "label": "Places"},
+      "locations_custom": {"type": "list", "label": "Places they typed"},
+      "remote_ok": {"type": "bool", "label": "Remote is fine"},
+      "places": {"type": "list", "label": "Where", "note": "Labels of config/places.json such as Berlin, Germany, Europe, Anywhere. Empty: the whole home country. tools/world.py reads them."},
+      "way": {"type": "choice", "label": "Way of working", "options": ["any", "onsite", "remote"], "note": "onsite: on-site or hybrid. remote: only remote jobs."},
+      "remote_from": {"type": "list", "label": "Remote from", "note": "The countries where the person can be while working remotely. Empty: the home country."},
+      "visa": {"type": "choice", "label": "Jobs that need a visa sponsor", "options": ["all", "may_work", "sponsor"], "note": "may_work: only where the person may work already. sponsor: a job that needs a sponsor must offer one."},
+      "languages": {"type": "list", "label": "Languages", "note": "Empty: those of the profile."},
+      "min_pay": {"type": "map", "label": "Lowest pay", "note": "{amount, currency, period}. Empty: the one of the profile. amount 0: no lowest pay."},
+      "old_was": {"type": "map", "label": "Old fields as they were saved", "note": "{locations, remote_ok}. Written by programs, to see if an older page changed these two."},
+      "min_fit": {"type": "int", "label": "Lowest fit", "min": 0, "max": 100},
+      "pause_until": {"type": "date", "label": "Paused until"},
+      "updated_by": {"type": "text", "label": "Changed by", "max": 200}
+     }
+    },
+    "prefs": {"label": "Choices for the page", "fields": {"weekly_target": {"type": "int", "label": "Weekly goal", "min": 0, "max": 1000}}},
+    "crm": {"label": "Board", "fields": {"saved_filters": {"type": "list", "label": "Saved filters", "note": "[{id, name, f}]"}}},
+    "profile": {"label": "Facts and rules (the old place)", "note": "The page has them in config/profile now. The tools still read this one where it is there.", "fields": {
+     "facts": {"type": "long", "label": "Facts", "max": 100000},
+     "rules": {"type": "long", "label": "House rules", "max": 50000},
+     "candidate": {"type": "map", "label": "Person", "note": "{name, years, blurb, phone}"}
+    }},
+    "cloud": {"label": "Last cloud run", "shared": true, "fields": {
+     "last_run": {"type": "time", "label": "Last run"},
+     "last_check": {"type": "time", "label": "Last look at the requests"},
+     "last_full_run": {"type": "date", "label": "Last full run"},
+     "ok": {"type": "bool", "label": "Worked"},
+     "summary": {"type": "long", "label": "Summary", "max": 20000}
+    }},
+    "cloud_control": {"label": "Cloud runs on or off", "shared": true, "fields": {
+     "paused": {"type": "bool", "label": "Paused"},
+     "daily_hour_utc": {"type": "int", "label": "Hour of the daily run (UTC)", "min": -1, "max": 23, "note": "-1: no daily run."},
+     "check_every": {"type": "int", "label": "Look at the requests every so many hours", "min": 0, "max": 168},
+     "notify": {"type": "text", "label": "What to tell", "max": 60},
+     "parallel": {"type": "int", "label": "Clients at the same time", "min": 1, "max": 8},
+     "run_now": {"type": "map", "label": "Asked to run now", "note": "{mode, requested_at}. mode: full, or requests for only what was asked."}
+    }},
+    "connect_state": {"label": "What was sent to connected apps", "note": "{connection: {application: {id, sum, at}}}. Written by tools/connect.py. Without it the next run sends all again.", "fields": {}}
+   },
+   "indexes": []
+  },
+  "config": {
+   "label": "Changes made in Customize", "scope": "client", "note": "Only what differs from config/applyjet.json. A client may have an own resume, sources and prompt.<id>; everything marked shared belongs to the owner.",
+   "fields": {},
+   "documents": {
+    "profile": {"label": "Name, headline and contact line", "fields": {}},
+    "resume": {"label": "Resume format", "fields": {}},
+    "sources": {"label": "Where to look for jobs", "fields": {}},
+    "look": {"label": "Look of the page", "shared": true, "fields": {}},
+    "layout": {"label": "Menu and pages", "shared": true, "fields": {}},
+    "pipeline": {"label": "Board stages and own fields", "shared": true, "fields": {}},
+    "ai": {"label": "Which AI", "shared": true, "fields": {}},
+    "connections": {"label": "Connected apps", "shared": true, "fields": {}, "note": "Never a key or a password: only the name of the environment variable that holds it."}
+   },
+   "indexes": []
+  },
+  "requests": {
+   "label": "Requests", "scope": "shared", "note": "What the person asked for on the phone. The next run does it.",
+   "fields": {
+    "type": {"type": "text", "label": "Kind", "max": 60, "note": "find_jobs, scan_gmail, rebuild_resumes, build_resume or custom."},
+    "text": {"type": "long", "label": "What is asked", "max": 20000},
+    "status": {"type": "choice", "label": "Status", "options": ["pending", "working", "done", "failed"], "default": "pending"},
+    "result": {"type": "long", "label": "Result", "max": 20000},
+    "job": {"type": "map", "label": "The job", "note": "{company, role, location, link, source, job_id}"},
+    "locations": {"type": "list", "label": "Places"},
+    "remote_ok": {"type": "bool", "label": "Remote is fine"},
+    "places": {"type": "list", "label": "Where", "note": "As in the plan (settings/schedule)."},
+    "way": {"type": "choice", "label": "Way of working", "options": ["any", "onsite", "remote"]},
+    "note": {"type": "long", "label": "Note", "max": 20000}
+   },
+   "indexes": [["status"]]
+  },
+  "agent_runs": {
+   "label": "Agent runs", "scope": "shared",
+   "fields": {
+    "agent": {"type": "text", "label": "Agent", "max": 60},
+    "status": {"type": "choice", "label": "Status", "options": ["running", "done", "warn", "failed", "error"]},
+    "ok": {"type": "bool", "label": "Worked"},
+    "trigger": {"type": "text", "label": "Started by", "max": 200},
+    "started": {"type": "time", "label": "Started"},
+    "ended": {"type": "time", "label": "Ended"},
+    "progress": {"type": "int", "label": "Progress", "min": 0, "max": 100},
+    "step": {"type": "text", "label": "Step", "max": 2000},
+    "summary": {"type": "long", "label": "Summary", "max": 20000},
+    "processed": {"type": "int", "label": "Jobs handled", "min": 0}
+   },
+   "indexes": [["agent"]]
+  },
+  "agent_events": {
+   "label": "Agent events", "scope": "shared", "note": "What an agent noticed: a fault, a warning, a bug and how it was solved.",
+   "fields": {
+    "agent": {"type": "text", "label": "Agent", "max": 60},
+    "run_id": {"type": "text", "label": "Run", "max": 120},
+    "level": {"type": "choice", "label": "Level", "options": ["info", "ok", "warn", "error", "bug"]},
+    "msg": {"type": "long", "label": "Message", "max": 20000},
+    "fix": {"type": "long", "label": "Fix", "max": 20000},
+    "status": {"type": "choice", "label": "Status", "options": ["open", "fixed", "resolved", "closed"]},
+    "ts": {"type": "time", "label": "Time"},
+    "fixed_at": {"type": "time", "label": "Fixed at"}
+   },
+   "indexes": [["agent"]]
+  },
+  "cloud_runs": {
+   "label": "Cloud runs", "scope": "shared",
+   "fields": {
+    "started": {"type": "time", "label": "Started"},
+    "finished": {"type": "time", "label": "Finished"},
+    "duration_min": {"type": "number", "label": "Minutes", "min": 0},
+    "ok": {"type": "bool", "label": "Worked"},
+    "mode": {"type": "text", "label": "Kind", "max": 60},
+    "trigger": {"type": "text", "label": "Started by", "max": 200},
+    "summary": {"type": "long", "label": "Summary", "max": 20000},
+    "jobs_added": {"type": "list", "label": "Jobs added"},
+    "rejections": {"type": "list", "label": "Rejections"},
+    "interviews": {"type": "list", "label": "Interviews"},
+    "session_url": {"type": "url", "label": "The run on claude.ai"}
+   },
+   "indexes": []
+  },
+  "workflow": {
+   "label": "Workflow text", "scope": "client", "note": "The text of the Workflow tab. It is the owner's and the same for everybody; a client only has the document answers (title and order of the standard answers).",
+   "fields": {
+    "title": {"type": "text", "label": "Title", "max": 300},
+    "order": {"type": "int", "label": "Order"},
+    "kind": {"type": "text", "label": "Kind", "max": 60},
+    "goal": {"type": "long", "label": "Goal", "max": 5000},
+    "steps": {"type": "list", "label": "Steps"},
+    "rules": {"type": "list", "label": "Rules"},
+    "house_rules": {"type": "list", "label": "House rules"},
+    "text": {"type": "long", "label": "Text", "max": 200000}
+   },
+   "indexes": []
+  }
+ }
+}

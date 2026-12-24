@@ -1,0 +1,93 @@
+/* ---------- rearranging where things stand (84_arrange.js) ----------
+   html.arr = it runs, html.arr-on = something is held. .arr-it can move, .arr-x is its minus, .arr-drag is the held one,
+   .arr-ghost the held icon of the phone bar and the More sheet. */
+.arrbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:75;display:flex;align-items:center;gap:8px 14px;padding:8px 10px 8px 18px;outline:none;
+  background:var(--mat);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:.5px solid var(--mat-line);border-radius:18px;box-shadow:var(--shadow-float)}
+.arrbar[hidden],.arrbar [hidden]{display:none}
+.arr-t{flex:none;margin:0;font:600 15px/20px var(--f-ui);letter-spacing:-.016em}
+.arr-t small{display:block;font:400 13px/17px var(--f-ui);color:var(--muted)}
+.arr-b{display:flex;gap:8px;margin-left:auto;flex:none}
+.arr-b .btn{min-height:36px;padding-inline:16px}
+/* the hidden ones: one row that goes sideways */
+.arr-hid{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-left:14px;border-left:.5px solid var(--sep)}
+.arr-hid::-webkit-scrollbar{display:none}
+.arr-hid>*{flex:none}
+.arr-hid.r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
+.arr-hid.l{-webkit-mask-image:linear-gradient(to right,transparent,#000 32px);mask-image:linear-gradient(to right,transparent,#000 32px)}
+.arr-hid.l.r{-webkit-mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 44px),transparent)}
+.arr-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 8px 0 12px;border-radius:18px;background:var(--fill);font:500 14px/18px var(--f-ui);white-space:nowrap}
+.arr-chip .ico{width:16px;height:16px;color:var(--muted)}
+.arr-chip .arr-plus{width:20px;height:20px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--a);color:var(--a-ink);stroke-width:3}
+@media (hover:hover){.arr-chip:hover{background:var(--ios-fill)}}
+.arr-chip:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+
+html.arr{overflow-anchor:none;-webkit-user-select:none;user-select:none}
+html.arr :is(.top,.as-btn){display:none}
+@media (min-width:861px){html.arr.jh-scrolled .arrbar::before{content:"";position:absolute;left:-14px;right:-14px;bottom:100%;height:calc(13px + env(safe-area-inset-top,0px));background:var(--bg);pointer-events:none}}
+
+/* after Done the title has the focus, so that Tab goes on from there */
+.head h1[tabindex="-1"]:focus{outline:none}
+
+/* what can move */
+.arr-it{cursor:grab;-webkit-touch-callout:none;animation:arr-wiggle .3s ease-in-out infinite alternate;--arr-r:.5deg}
+.arr-it:nth-child(even){animation-delay:-.17s;animation-direction:alternate-reverse}
+.arr-it:nth-child(3n){animation-duration:.26s}
+@keyframes arr-wiggle{from{rotate:calc(var(--arr-r)*-1)}to{rotate:var(--arr-r)}}
+#dashCards>.arr-it{--arr-r:.16deg;position:relative;border-radius:var(--r)}
+#dashCards>.arr-it:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.kgrid>.arr-it{--arr-r:.45deg;position:relative}
+.bottomnav>.arr-it{--arr-r:1.8deg;touch-action:none}
+.sheet-list>.arr-it{--arr-r:.25deg}
+.tabs>.arr-it{--arr-r:.9deg}
+html.arr :is(.kbox,.bottomnav button):active{transform:none}
+@media (hover:hover){html.arr .kbox:hover:not(:disabled){background:var(--panel)}}
+
+/* the minus. Its reach is larger than what is seen */
+.arr-x{position:absolute;z-index:2;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,var(--ink) 15%,var(--panel));color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.arr-x::before{content:"";position:absolute;inset:-11px}
+.arr-x .ico,.nav .arr-x .ico,.bottomnav button .arr-x .ico{width:12px;height:12px;stroke-width:3.4;color:inherit}
+:is(.kgrid,.dgrid)>.arr-it>.arr-x{left:-7px;top:-7px}
+.nav .arr-it .badge,.sheet-list .arr-it :is(.badge,.chev),.bottomnav .arr-it .tb{display:none}
+:is(.nav,.sheet-list) .arr-x{position:relative;flex:none;margin-left:auto;box-shadow:none}
+.nav .arr-x{width:20px;height:20px}
+.nav [aria-current="page"] .arr-x{background:rgba(255,255,255,.28);color:var(--a-ink)}
+.nav .arr-x::before{inset:-10px}
+
+/* the held one */
+html.arr-on,html.arr-on *{cursor:grabbing!important}
+.arr-drag{position:relative;z-index:6!important;scale:1.03;box-shadow:var(--shadow-lift),var(--shadow-float)!important;opacity:.96;transition:scale .2s var(--ease),box-shadow .2s var(--ease)!important}
+#dashCards>.arr-drag{scale:1.015;opacity:1}
+.nav .arr-drag:not([aria-current="page"]){background:var(--panel)}
+.tabs .arr-drag{background:var(--panel)}
+.arr-ghost{position:fixed;left:-44px;top:-46px;width:88px;z-index:95;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px;animation:arr-pick .2s var(--ease)}
+@keyframes arr-pick{from{scale:.7;opacity:.4}}
+.arr-ghost .tile{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:var(--tile);color:#fff;box-shadow:0 10px 24px -6px rgba(0,0,0,.45)}
+.arr-ghost .tile .ico{width:28px;height:28px;stroke-width:1.9}
+.arr-ghost b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/16px var(--f-ui);padding:1px 8px;border-radius:9px;background:var(--panel);box-shadow:var(--shadow-float)}
+/* the place it came from, an empty place, and where it will go */
+.arr-gone>*{opacity:0!important}
+:is(.arr-gone,.arr-place){animation:none;border-radius:26px;outline:1.5px dashed var(--ios-label-3)!important;outline-offset:-4px!important}
+.sheet-list .arr-gone{border-radius:14px}
+.bottomnav button.arr-gone{background:none}
+.arr-gap{height:52px}
+.arr-gap.to{outline:1.5px dashed var(--a-pop);outline-offset:-5px;border-radius:14px;background:var(--a-soft)}
+.bottomnav :is(.arr-over,.arr-swap){background:var(--a-soft);outline:1.5px solid var(--a-pop)!important;outline-offset:-2px!important;border-radius:26px}
+.bottomnav .arr-swap>*{opacity:.35}
+
+@media (max-width:860px){
+  .arrbar{top:0;flex-wrap:wrap;margin:calc(-1 * env(safe-area-inset-top,0px)) calc(-1 * var(--gutter)) 0;width:auto;max-width:none;padding:calc(env(safe-area-inset-top,0px) + 8px) var(--gutter) 8px;border-width:0 0 .5px;border-radius:0;box-shadow:none}
+  .arr-t{flex:1 1 0;min-width:0}
+  .arr-b .btn,.arr-chip{min-height:44px}
+  .arr-chip{border-radius:22px}
+  .arr-hid{order:3;flex:1 0 100%;padding:0;border:0;margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter);flex-basis:calc(100% + 2 * var(--gutter));box-sizing:border-box}
+  /* low cards: all of them fit on the screen while they move */
+  #dashCards>.arr-it>:not(.ch,.arr-x,.g,.ctl){max-height:58px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}
+  #dashCards>.arr-it>.td-state,#dashCards>.arr-it>.ch .btn{display:none}
+  .bottomnav .arr-x{left:calc(50% - 31px);top:0;width:19px;height:19px}
+  .bottomnav .arr-x::before{inset:-6px -9px -9px}
+  /* the bar and the open More sheet stand under each other, so that things can go from one to the other */
+  html.arr .bottomnav{z-index:72}
+  html.arr .jh-sheet{left:12px;right:12px;bottom:calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--tabbar-h) - 150px);border-radius:24px;padding-bottom:16px;transition:transform 420ms var(--ease),visibility 0s linear 420ms}
+  html.arr .jh-sheet.open{transition:transform 420ms var(--ease),visibility 0s}
+  html.arr:has(.jh-sheet.open) .bottomnav{background:var(--mat-thick)}
+}

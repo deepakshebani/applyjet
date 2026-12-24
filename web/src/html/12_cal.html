@@ -1,0 +1,20 @@
+    <!-- CALENDAR: a month of days, and the list of the day that was picked (24_calendar.js) -->
+    <section class="view" id="v-cal" hidden>
+      <div class="head"><div class="grow"><h1>Calendar</h1></div></div>
+      <div class="calwrap">
+        <section class="card calcard" aria-labelledby="calTitle">
+          <div class="calhead"><h2 id="calTitle" aria-live="polite"></h2>
+            <button class="btn ghost sm" type="button" id="calToday">Today</button>
+            <button class="iconbtn" type="button" id="calPrev" aria-label="Previous month"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <button class="iconbtn" type="button" id="calNext" aria-label="Next month"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></button></div>
+          <div class="calweek" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="calgrid2" id="calgrid" role="group" aria-labelledby="calTitle"></div>
+          <div class="callegend" id="calLegend" aria-hidden="true"></div>
+        </section>
+        <div class="calside">
+          <section class="card" aria-labelledby="agTitle"><div class="ch"><h3 id="agTitle" aria-live="polite">Today</h3></div><ul class="xlist" id="agenda"></ul></section>
+          <section class="card" id="calSoon" aria-labelledby="csTitle"><div class="ch"><h3 id="csTitle">Coming up</h3></div><ul class="xlist" id="soonList"></ul></section>
+        </div>
+      </div>
+    </section>
+

@@ -1,0 +1,27 @@
+    <!-- APPLICATIONS: board, list, companies, tasks, timeline. Filled by js 20_board and 76_crm, css 61_apps -->
+    <section class="view" id="v-board" hidden>
+      <div class="head"><div class="grow"><div class="ht"><h1>Applications</h1><button type="button" class="help" data-act="help" data-arg="board" aria-label="How it works" title="How it works"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></button></div><p id="apSum" aria-live="polite"></p></div>
+        <button class="btn ghost" type="button" data-open-export aria-label="Export"><svg class="ico"><use href="#i-dl"/></svg><span class="only-desk">Export</span></button>
+        <button class="btn" type="button" id="apNew" data-open-add aria-label="New application"><svg class="ico"><use href="#i-plus"/></svg><span class="only-desk">New application</span></button></div>
+      <div id="apBlank" hidden></div>
+      <div id="apAll">
+        <div class="seg ios tabs ap-tabs" role="tablist" aria-label="Applications" data-tabs="board"><button type="button" role="tab" data-tab="board">Board</button><button type="button" role="tab" data-tab="list">List</button><button type="button" role="tab" data-tab="companies">Companies</button><button type="button" role="tab" data-tab="tasks">Tasks<span class="tbadge" id="apTasksN" hidden></span></button><button type="button" role="tab" data-tab="timeline">Timeline</button></div>
+        <div class="ap-filters" id="apFilters">
+          <div class="ap-strip ap-side" id="apStages" role="group" aria-label="Stage"></div>
+          <div class="ap-bar"><div class="ap-fixed" id="apFbtns"></div><div class="ap-strip ap-side" id="apPresets" role="group" aria-label="Quick filters"></div></div>
+          <div class="card ap-panel" id="apPanel" hidden></div>
+        </div>
+        <div data-panel="board:board" role="tabpanel" aria-label="Board">
+          <div class="ap-bwrap" id="apBwrap"><div class="ap-arrows"><button type="button" class="iconbtn" data-act="ap-pan" data-arg="-1" aria-label="Stages to the left"><svg class="ico"><use href="#i-back"/></svg></button><button type="button" class="iconbtn" data-act="ap-pan" data-arg="1" aria-label="Stages to the right"><svg class="ico"><use href="#i-chev"/></svg></button></div><div class="ap-board ap-side" id="apCols"></div></div>
+          <div id="apOne"></div>
+          <div id="apHid"></div>
+        </div>
+        <div data-panel="board:list" role="tabpanel" aria-label="List" id="apList"></div>
+        <div data-panel="board:companies" role="tabpanel" aria-label="Companies" id="apCos"></div>
+        <div data-panel="board:tasks" role="tabpanel" aria-label="Tasks" id="apTasks"></div>
+        <div data-panel="board:timeline" role="tabpanel" aria-label="Timeline" id="apTl">
+          <div class="ap-tools"><label class="ap-q"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span>Company or role</span><input type="search" id="apTlQ" autocomplete="off" enterkeyhint="search"></label><div class="ap-strip ap-side" id="apTlKinds" role="group" aria-label="Kind"></div></div>
+          <div id="apTlList"></div>
+        </div>
+      </div>
+    </section>

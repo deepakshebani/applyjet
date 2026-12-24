@@ -1,0 +1,89 @@
+{
+  "_about": "ApplyJet settings: the defaults for the dashboard and for the tools in this repo. The dashboard's Customize screen saves only what was changed (collection 'config'); tools/config.py puts those changes on top of this file. Never put a key or password here: connections hold the NAME of an environment variable only.",
+  "version": 1,
+  "clients": { "parallel": 4, "daily_cap": 12, "same_job": 2 },
+  "profile": {
+    "role_line": "",
+    "rights": [],
+    "relocate": false
+  },
+  "look": {
+    "accent": "forest",
+    "hex": "",
+    "surface": "glass",
+    "text": "m",
+    "density": "cosy"
+  },
+  "layout": {
+    "start": "last",
+    "order": [],
+    "hidden": [],
+    "names": {},
+    "tabs": ["dash", "board", "res", "sched"],
+    "cards": { "order": [], "hidden": [] },
+    "kpis": { "order": [], "hidden": [] },
+    "views": [],
+    "links": [],
+    "assistant": true
+  },
+  "pipeline": {
+    "follow_days": 7,
+    "columns": [
+      { "k": "shortlisted", "l": "Shortlisted", "c": "orange" },
+      { "k": "tailored", "l": "Resume ready", "c": "orange" },
+      { "k": "applied", "l": "Applied", "c": "blue" },
+      { "k": "interview", "l": "Interview", "c": "indigo" },
+      { "k": "offer", "l": "Offer", "c": "green" },
+      { "k": "rejected", "l": "Rejected", "c": "red" },
+      { "k": "closed", "l": "Closed", "c": "gray" }
+    ],
+    "fields": []
+  },
+  "resume": {
+    "template": "classic",
+    "font": "Calibri",
+    "size": { "name": 20, "contact": 9.5, "heading": 12, "job": 11, "company": 10, "body": 10.5 },
+    "page": "auto",
+    "margin": { "top": 1.5, "side": 1.7 },
+    "space": "normal",
+    "name_align": "center",
+    "heading_caps": true,
+    "heading_line": true,
+    "color": "000000",
+    "sections": [
+      { "k": "summary", "l": "Professional Summary", "on": true },
+      { "k": "skills", "l": "Key Skills", "on": true },
+      { "k": "experience", "l": "Professional Experience", "on": true },
+      { "k": "projects", "l": "Selected Projects", "on": true },
+      { "k": "education", "l": "Education", "on": true },
+      { "k": "certifications", "l": "Certifications", "on": true }
+    ],
+    "contact": ["city", "phone", "email", "linkedin", "website"],
+    "contact_sep": "  |  ",
+    "file_name": "{name}-{code}",
+    "letter_name": "{name}-Letter-{code}",
+    "limits": { "pages": 2, "ats": 85, "aim": 90, "keywords": 95 }
+  },
+  "ai": {
+    "mode": "claude",
+    "name": "ChatGPT",
+    "url": "https://chatgpt.com/",
+    "runner": { "provider": "", "base_url": "", "model": "", "key_env": "" }
+  },
+  "sources": {
+    "sites": [
+      { "id": "indeed", "l": "Indeed", "kind": "indeed", "on": true },
+      { "id": "linkedin", "l": "LinkedIn", "kind": "web", "domain": "linkedin.com/jobs/view", "on": true },
+      { "id": "greenhouse", "l": "Greenhouse", "kind": "web", "domain": "job-boards.greenhouse.io", "on": true },
+      { "id": "ashby", "l": "Ashby", "kind": "web", "domain": "jobs.ashbyhq.com", "on": true },
+      { "id": "lever", "l": "Lever", "kind": "web", "domain": "jobs.lever.co", "on": true },
+      { "id": "workday", "l": "Workday", "kind": "web", "domain": "myworkdayjobs.com", "on": false },
+      { "id": "irishjobs", "l": "IrishJobs", "kind": "web", "domain": "irishjobs.ie", "cc": "IE", "on": false },
+      { "id": "jobsie", "l": "Jobs.ie", "kind": "web", "domain": "jobs.ie", "cc": "IE", "on": false },
+      { "id": "himalayas", "l": "Himalayas", "kind": "feed", "domain": "himalayas.app", "on": true },
+      { "id": "jobicy", "l": "Jobicy", "kind": "feed", "domain": "jobicy.com", "on": true },
+      { "id": "weworkremotely", "l": "We Work Remotely", "kind": "feed", "domain": "weworkremotely.com", "on": true }
+    ]
+  },
+  "connections": { "list": [] }
+}

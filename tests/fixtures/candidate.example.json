@@ -1,0 +1,24 @@
+{
+ "_about": "Test profile for tests/run_tests.py. Fictional person, same layout as profile/candidate.json.",
+ "name": "Alex Example",
+ "file_prefix": "Alex-Example",
+ "author": "Alex Example",
+ "contact": [
+  {"field": "city", "value": "Dublin, Ireland"},
+  {"field": "phone", "value": "+353 1 555 0100"},
+  {"field": "email", "value": "alex@example.com"},
+  {"field": "linkedin", "value": "linkedin.com/in/alex-example"},
+  {"field": "website", "value": "example.com"}
+ ],
+ "locations": {"country_code": "IE"},
+ "salary_answers": {"Office Manager": "EUR 42k", "Project Coordinator/Planner": "EUR 48k + bonus"},
+ "form_answers": {
+  "Authorised to work in Ireland": "Yes (test)",
+  "Permanent / indefinite unrestricted right to work": "Yes",
+  "Requires sponsorship now or in future": "No",
+  "Gender, ethnicity, disability": "Leave blank or 'prefer not to say'. Never guess.",
+  "Start date": "1 March",
+  "Notice period": "4 weeks",
+  "How did you hear about us": "The real source (usually LinkedIn)"
+ }
+}

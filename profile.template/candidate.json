@@ -1,0 +1,23 @@
+{
+  "_about": "Who the resumes are for. Replace every <...>; a line you do not need can be deleted. Every value must be true: the tools copy it onto resumes and forms. Keys that start with _ are notes. More fields (salary, languages, rules for employers ...) are optional: clients/demo-nora/profile/candidate.json shows all of them.",
+  "name": "<Full Name>",
+  "file_prefix": "<First-Last>",
+  "author": "<Full Name>",
+  "contact": [
+    {"field": "city", "value": "<City, Country>"},
+    {"field": "phone", "value": "<+CountryCode Phone>"},
+    {"field": "email", "value": "<email@domain>"},
+    {"field": "linkedin", "value": "<linkedin.com/in/handle>"}
+  ],
+  "_targets": "roles: the jobs to look for, in the words of job titles. search_keywords (optional): other words for the job boards.",
+  "targets": {"roles": ["<Target role>"]},
+  "_schedule": "Where to look and how to work is not set here but in the dashboard (Schedule) or with: python tools/clients.py set me schedule.places=\"Berlin, Germany; Austria\" schedule.way=remote . The time zone too: schedule.timezone=Asia/Manila . Not set: every way of working, in the whole country you live in. All fields: AGENTS.md, Work anywhere.",
+  "_rights": "Where you may work, one line for each country: {\"cc\": \"DE\", \"may\": true, \"sponsor\": false, \"citizen\": false, \"note\": \"\"}. cc: a country code, EU, EEA, or * for every other country; sponsor: you need one there, now or later. While the list is empty, the two answers about permission below count for the country you live in.",
+  "rights": [],
+  "relocate": false,
+  "form_answers": {
+    "Authorised to work in <Country>": "<Yes / No>",
+    "Requires sponsorship now or in future": "<Yes / No>",
+    "Notice period": "<Answer>"
+  }
+}

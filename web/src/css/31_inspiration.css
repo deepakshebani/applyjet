@@ -1,0 +1,24 @@
+/* ---------- Resumes > Inspiration (js 42) ---------- */
+.inshead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.inshead .sub{flex:1 1 260px;margin:0;font-size:14px;line-height:19px}
+#insList{display:flex;flex-direction:column;gap:12px;min-width:0}
+.insgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.ins .g{flex:1;min-width:0;overflow-wrap:anywhere}
+.ins .ch{flex-wrap:nowrap}
+/* three lines until "What to copy" is open */
+.ins-why{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.ins:has(details[open]) .ins-why{display:block}
+.insd{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:19px;overflow-wrap:anywhere}
+.insd h4{font:600 14px/19px var(--f-ui);margin-top:8px}
+.insd ul{margin:0;padding-left:18px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:18px 16px;border:1.5px dashed var(--ios-fill);border-radius:18px;background:var(--raised);cursor:pointer;overflow-wrap:anywhere;transition:border-color .2s var(--ease),background-color .2s var(--ease)}
+.drop .ico{width:28px;height:28px;color:var(--a-pop)}
+.drop.over,.drop:hover{border-color:var(--a-pop)}
+.drop.has{border-style:solid;border-color:var(--a-pop);background:var(--a-soft)}
+.drop:has(+input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+
+/* used on other screens too */
+.visually-hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+details summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.sectionh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sectionh h3{font:700 22px/28px var(--f-display);letter-spacing:-.024em;margin-right:auto}

@@ -1,0 +1,53 @@
+{
+ "_about": "Example of the dashboard doc settings/schedule. The cloud bridge saves the live doc as data/settings/schedule.json (gitignored), or run `python tools/applyjet.py schedule --from-json <file>`. Keys starting with _ are ignored.",
+ "enabled": true,
+ "timezone": "Europe/Dublin",
+ "days": [
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun"
+ ],
+ "slots": [
+  {
+   "start": "08:00",
+   "end": "13:00"
+  },
+  {
+   "start": "14:00",
+   "end": "22:00"
+  }
+ ],
+ "daily_target": 5,
+ "weekly_target": 25,
+ "max_per_run": 3,
+ "mode": "prepare",
+ "job_families": [
+  "SDR / BDR",
+  "Account Executive",
+  "Account Manager"
+ ],
+ "places": [
+  "Dublin, Ireland",
+  "Berlin, Germany"
+ ],
+ "way": "any",
+ "remote_from": [
+  "Ireland"
+ ],
+ "visa": "all",
+ "languages": [
+  "English"
+ ],
+ "min_pay": {
+  "amount": 32000,
+  "currency": "EUR",
+  "period": "year"
+ },
+ "min_fit": 80,
+ "pause_until": null,
+ "updated": "2026-12-20T09:00:00Z"
+}

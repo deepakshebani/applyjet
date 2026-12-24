@@ -1,0 +1,6 @@
+# public-edition: made by a script. It is overwritten as a whole when a new version is made.
+* text=auto eol=lf
+*.sh text eol=lf
+*.docx binary
+*.pdf binary
+*.png binary

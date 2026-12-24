@@ -1,0 +1,48 @@
+    <!-- PEOPLE: contacts (js/26_contacts.js), the email writer and the log (js/43_outreach.js) -->
+    <section class="view" id="v-out" hidden>
+      <div class="head"><div class="grow"><div class="ht"><h1>People</h1><button type="button" class="help" data-act="help" data-arg="out" aria-label="How it works" title="How it works"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></button></div><p>Your contacts, and every email or referral ask. ApplyJet writes the draft. You send it.</p></div></div>
+      <div class="seg ios tabs" role="tablist" aria-label="People" data-tabs="out"><button type="button" role="tab" data-tab="contacts">Contacts</button><button type="button" role="tab" data-tab="write">Write</button><button type="button" role="tab" data-tab="log">Log</button></div>
+
+      <div data-panel="out:contacts" role="tabpanel" aria-label="Contacts">
+        <div class="pp-bar"><label class="pp-find" id="ppFind" hidden><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input id="ppQ" type="search" placeholder="Search" aria-label="Search contacts" autocomplete="off" enterkeyhint="search" maxlength="80"></label>
+          <button class="btn" type="button" id="ppAdd" data-act="pp-add"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Add contact</button></div>
+        <div id="cgrid"></div>
+      </div>
+
+      <div data-panel="out:write" role="tabpanel" aria-label="Write" hidden>
+        <div class="ow" id="ow">
+          <div class="ow-l">
+            <div class="grp-b">
+              <div class="irow noic"><div class="seg ios" id="owType" role="group" aria-label="What to write" data-chg="w-type"><button type="button" data-pick="email" aria-pressed="true">Cold email</button><button type="button" data-pick="referral" aria-pressed="false">Referral ask</button><button type="button" data-pick="follow_up" aria-pressed="false">Follow-up</button></div></div>
+              <div class="irow noic"><label class="lab" for="owApp">Job</label><span class="selw"><select class="sel" id="owApp" data-chg="w-app"></select><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span></div>
+              <div class="irow noic itext" data-own><label class="lab" for="owCo">Company</label><input class="tinp" id="owCo" data-w="company" type="text" maxlength="120" autocomplete="off"></div>
+              <div class="irow noic itext" data-own><label class="lab" for="owRole">Role</label><input class="tinp" id="owRole" data-w="role" type="text" maxlength="160" autocomplete="off"></div>
+              <div class="irow noic itext" data-own><label class="lab" for="owLink">Job link</label><input class="tinp" id="owLink" data-w="link" type="url" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="600" autocomplete="off"></div>
+              <div class="irow noic itext"><label class="lab" for="owName">Their name</label><input class="tinp" id="owName" data-w="name" type="text" maxlength="120" autocomplete="off"></div>
+              <div class="irow noic itext" data-mail><label class="lab" for="owMail">Their email</label><input class="tinp" id="owMail" data-w="email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="160" autocomplete="off"></div>
+              <div class="irow noic" data-mail><label class="lab" for="owRes">Attach a resume</label><span class="selw"><select class="sel" id="owRes" data-chg="w-res"></select><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span></div>
+              <div class="irow noic iarea"><label class="lab" for="owSay">Anything to mention?</label><textarea class="inp" id="owSay" data-w="say" rows="2" maxlength="1500"></textarea></div>
+            </div>
+            <button class="btn" type="button" id="owGo" data-act="w-write">Write it</button>
+            <div id="owHint" aria-live="polite"></div>
+            <details class="grp-b ow-find" id="owFind"><summary><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span id="owFindT">Find someone to write to</span><svg class="ico chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <div class="ow-fb"><div id="owLi"></div><div id="owPpl" aria-live="polite"></div></div></details>
+          </div>
+          <div class="card ow-r" id="owR">
+            <h3 id="owH">Draft</h3>
+            <div data-mail><div class="ow-fh"><label class="lbl" for="owSubj">Subject</label><button type="button" class="foldbtn" data-act="w-copy" data-arg="subject" aria-label="Copy the subject">Copy</button></div><input class="inp" id="owSubj" data-t="subject" type="text" maxlength="200" autocomplete="off"></div>
+            <div data-mail><div class="ow-fh"><label class="lbl" for="owBody">Email</label><button type="button" class="foldbtn" data-act="w-copy" data-arg="body" aria-label="Copy the email">Copy</button></div><textarea class="inp" id="owBody" data-t="body" rows="10" maxlength="8000"></textarea></div>
+            <div data-ref hidden><div class="ow-fh"><label class="lbl" for="owNote">Note with a LinkedIn invitation</label><span class="num" id="owCount"></span><button type="button" class="foldbtn" data-act="w-copy" data-arg="note" aria-label="Copy the note">Copy</button></div><textarea class="inp" id="owNote" data-t="note" rows="4" maxlength="1000"></textarea></div>
+            <div data-ref hidden><div class="ow-fh"><label class="lbl" for="owMsg">Message to someone you know</label><button type="button" class="foldbtn" data-act="w-copy" data-arg="message" aria-label="Copy the message">Copy</button></div><textarea class="inp" id="owMsg" data-t="message" rows="5" maxlength="4000"></textarea></div>
+            <div id="owSt" aria-live="polite"></div>
+            <div class="toolbar"><button class="btn" type="button" id="owSave" data-act="w-draft" data-mail disabled>Save as Gmail draft</button><button class="btn ghost" type="button" id="owSent" data-act="w-sent" disabled>I sent it</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div data-panel="out:log" role="tabpanel" aria-label="Log" hidden>
+        <div class="toolbar" id="olBar" role="group" aria-label="Show" hidden></div>
+        <div id="oLog"></div>
+      </div>
+    </section>
+

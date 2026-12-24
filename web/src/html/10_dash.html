@@ -1,0 +1,14 @@
+    <!-- DASHBOARD. Title, number boxes, then the cards. Order and hidden ones come from Customize > Screens (layout() in 13_dashboard.js).
+         A number box is [data-kpi-id], a card is [data-card-id]; the Today card is in 10b_today.html, the others in 10c_dash.html -->
+    <section class="view" id="v-dash">
+      <div class="head"><div class="grow"><h1>Dashboard</h1></div>
+        <button class="btn addbtn" type="button" id="dashAdd" data-open-add aria-label="Add application"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span>Add application</span></button></div>
+      <div class="kgrid" id="kpis">
+        <button class="kbox" type="button" data-kpi-id="sent" data-act="kpi" data-arg="_sent"><span class="ki" data-c="blue"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></span><b class="kn num" id="k-sent">–</b><span class="kl">Applications sent</span><span class="kd" id="k-sent-d"></span></button>
+        <button class="kbox" type="button" data-kpi-id="interview" data-act="kpi" data-arg="interview"><span class="ki" data-c="indigo"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg></span><b class="kn num" id="k-int">–</b><span class="kl">Interview stage</span><span class="kd" id="k-int-d"></span></button>
+        <button class="kbox" type="button" data-kpi-id="offer" data-act="kpi" data-arg="offer"><span class="ki" data-c="green"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg></span><b class="kn num" id="k-off">–</b><span class="kl">Offers</span><span class="kd" id="k-off-d"></span></button>
+        <button class="kbox" type="button" data-kpi-id="applied" data-act="kpi" data-arg="awaiting"><span class="ki" data-c="orange"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span><b class="kn num" id="k-wait">–</b><span class="kl">Awaiting reply</span><span class="kd" id="k-wait-d"></span></button>
+      </div>
+      <div class="card empty" id="dashNone" hidden><span>Every card is hidden.</span><button class="btn ghost sm" type="button" data-cust="screens">Choose what to show</button></div>
+      <div class="dgrid" id="dashCards">
+

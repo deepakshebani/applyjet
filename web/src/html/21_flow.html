@@ -1,0 +1,23 @@
+    <!-- WORKFLOW. js/27_workflow.js draws the steps -->
+    <section class="view" id="v-flow" hidden>
+      <div class="head"><div class="grow"><h1>Workflow</h1><p>What happens with every job, from finding it to the reply.</p></div><button class="btn ghost sm" type="button" id="wfAll" data-act="wf-all">Open all</button></div>
+      <div class="schgrid">
+        <section class="grp"><h3 class="grp-h">Step by step</h3><div class="grp-b"><ol class="wf" id="wfList"></ol></div></section>
+        <div class="schcol">
+          <section class="grp"><h3 class="grp-h">Only you do this</h3>
+            <div class="grp-b"><ul class="wf-you">
+              <li><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><span>Sign in, create accounts and type passwords</span></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><span>Type codes and solve CAPTCHAs</span></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><span>Send emails and messages. ApplyJet only drafts them</span></li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg><span>Decide about a job or a resume that is below the limit</span></li>
+            </ul></div></section>
+          <section class="grp"><h3 class="grp-h">Change how it works</h3>
+            <div class="grp-b">
+              <button type="button" class="irow inav" data-v="sched" data-tab-to="plan"><span class="ic" style="background:var(--orange)"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="lab">Schedule<small>Days, goals, places and job types</small></span><svg class="ico chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+              <button type="button" class="irow inav" data-cust="prompts" data-cust-sub="resume"><span class="ic" style="background:var(--indigo)"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="lab">Resume prompt<small>How every resume is written</small></span><svg class="ico chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+              <button type="button" class="irow inav" data-cust="profile" data-cust-sub="answers"><span class="ic" style="background:var(--green)"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span class="lab">Standard answers<small>What it fills in on forms</small></span><svg class="ico chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+              <button type="button" class="irow inav" data-cust="profile" data-cust-sub="projects"><span class="ic" style="background:var(--teal)"><svg class="ico" aria-hidden="true"><use href="#i-case"/></svg></span><span class="lab">Projects<small>What it can put on a resume</small></span><svg class="ico chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            </div></section>
+        </div>
+      </div>
+    </section>

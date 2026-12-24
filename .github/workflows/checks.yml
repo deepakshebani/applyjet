@@ -1,0 +1,63 @@
+name: checks
+
+# Offline self-test on every push and pull request. No secrets are used: the tests need no network,
+# never touch the real tracker, and run the form filler only against local HTML pages.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python packages
+        run: python -m pip install -r requirements.txt
+
+      - name: Install Playwright (form filler tests on local pages)
+        run: |
+          python -m pip install "playwright>=1.45"
+          python -m playwright install --with-deps chromium
+
+      - name: Self-test
+        run: python tests/run_tests.py
+
+      - name: Tests of the clients, database, API, settings, connections and AI
+        run: |
+          failed=0
+          for t in tests/test_*.py; do echo "== $t"; python "$t" || failed=1; done
+          exit $failed
+
+      # both are on GitHub's machine already, switched off: every table and record goes into a real server, twice
+      - name: The database in a real Postgres and a real MySQL
+        run: |
+          sudo systemctl start postgresql mysql
+          sudo -u postgres createuser --superuser "$USER"
+          createdb applyjet_test
+          TEST_SQL="psql -qAt applyjet_test" python tests/test_db.py OtherDatabases
+          export MYSQL_PWD=root
+          mysql -uroot -e "CREATE DATABASE applyjet_test CHARACTER SET utf8mb4"
+          TEST_SQL="mysql -uroot applyjet_test" python tests/test_db.py OtherDatabases
+
+      - name: Agent files
+        run: python tools/check_agents.py
+
+      - name: Links in the guides
+        run: python tools/check_links.py
+
+      - name: Profile (the made-up person)
+        run: APPLYJET_PROFILE=profile.example python tools/profile.py --check
+
+      - name: Doctor (report only)
+        run: APPLYJET_PROFILE=profile.example python tools/applyjet.py doctor || true

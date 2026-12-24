@@ -1,0 +1,53 @@
+/* ---------- Customize: the parts in js/80_* (the frame is in 60_kit.css) ---------- */
+/* colours to choose from */
+.swrow{padding:14px 16px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:14px 0;width:100%}
+.sw{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font:500 13px/18px var(--f-ui);color:var(--ink);border-radius:12px;position:relative;text-align:center}
+.sw>span{width:40px;height:40px;border-radius:50%;display:block;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1);transition:transform .2s var(--ease)}
+.sw:hover>span{transform:scale(1.06)}
+.sw[aria-pressed="true"]>span,.sw[data-on="true"]>span{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--ink)}
+.sw[aria-pressed="true"],.sw[data-on="true"]{font-weight:600}
+.sw:focus-visible,.sw.own:focus-within{outline:2px solid var(--blue);outline-offset:4px}
+.sw:disabled{opacity:.5;cursor:default}
+.sw.own>span{background:conic-gradient(var(--red),var(--orange),var(--yellow),var(--green),var(--teal),var(--blue),var(--purple),var(--red))}
+.sw.own input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+/* a coloured dot in front of a stage */
+.cdot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none;margin:0 9px}
+/* a row with up, down and a switch */
+.ordrow{gap:8px}
+.ordrow.isoff .lab,.ordrow.isoff .ic,.ordrow.isoff .cdot{opacity:.45}
+.ordgo{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:44px;border-radius:10px}
+.ordgo:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ordgo .chev{order:9}
+.ordb{display:inline-flex;background:var(--fill);border-radius:9px;flex:none}
+.ordb button{all:unset;box-sizing:border-box;cursor:pointer;width:38px;height:34px;display:grid;place-items:center;color:var(--ink);border-radius:9px}
+.ordb button+button{box-shadow:inset .5px 0 0 var(--sep)}
+.ordb button:hover{background:var(--ios-fill-2)}
+.ordb button:disabled{color:var(--ios-label-3);cursor:default;background:none}
+.ordb button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.ordb .ico{width:17px;height:17px;stroke-width:2.2}
+/* a message under a row */
+.rowerr{margin:0;padding:0 16px 10px;text-align:right}
+.irow .tinp[aria-invalid="true"]{box-shadow:inset 0 0 0 1.5px var(--red)}
+/* one long text */
+.ctx{width:100%;min-height:240px;font:15px/1.5 var(--f-ui);resize:vertical;padding:14px 16px;border-radius:var(--r);background:var(--panel)}
+.ctbar{align-items:center;position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;padding:8px;border-radius:999px;background:var(--mat-thick);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);align-self:flex-start;box-shadow:var(--shadow-float)}
+.ctbar .sub{padding:0 10px 0 4px}
+.ctnote{margin:0 0 -6px}
+.qarow .lab small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+label.filebtn{cursor:pointer;color:var(--a-t);font-size:16px}
+label.filebtn:hover{background:var(--fill)}
+label.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+label.filebtn:focus-within{outline:2px solid var(--blue);outline-offset:-2px;border-radius:12px}
+.btn.ghost.bad{color:var(--bad-t);margin-right:auto}
+
+@media (max-width:860px){
+  .ordb button{width:44px;height:44px}
+  .ordrow .switch{margin-left:2px}
+  .ctbar{bottom:calc(92px + env(safe-area-inset-bottom,0px));border-radius:22px;flex-wrap:wrap}
+  .ctx{font-size:16px}
+}
+@media (max-width:380px){
+  .ordrow>.ic{display:none}
+  .ordrow{gap:6px}
+}

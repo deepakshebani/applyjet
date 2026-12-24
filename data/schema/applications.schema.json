@@ -1,0 +1,15 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "applyjet/applications.schema.json",
+ "title": "data/applications.json",
+ "description": "One object {id: application}. The id is a lowercase slug such as acme-sdr. The fields, their types and their allowed words are defined once, in db/schema.json (collection applications); `python tools/db.py jsonschema applications` prints the full JSON Schema of one application. What the fields mean: docs/data_model.md.",
+ "type": "object",
+ "additionalProperties": {
+  "type": "object",
+  "required": [
+   "company",
+   "role",
+   "status"
+  ]
+ }
+}

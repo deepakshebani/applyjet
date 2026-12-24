@@ -1,0 +1,72 @@
+/* ---------- People > Write and Log (html/17_out.html, js/43_outreach.js) ---------- */
+.ow{display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.ow [hidden]{display:none}
+.ow-l{display:flex;flex-direction:column;gap:14px;min-width:0}
+#owType{flex:1;display:flex}
+#owType button{flex:1;padding-inline:6px}
+#owApp{text-overflow:ellipsis}
+.ow .selw:has(#owApp){max-width:80%}
+.ow .iarea .inp{min-height:66px}
+#owHint:empty,#owPpl:empty,#owSt:empty{display:none}
+#owGo .ico,.ow-r .btn .ico{width:17px;height:17px}
+/* find someone: one line that opens */
+.ow-find>summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;cursor:pointer;list-style:none;font-size:16px;line-height:21px}
+.ow-find>summary::-webkit-details-marker{display:none}
+.ow-find>summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:var(--r)}
+.ow-find>summary span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ow-find>summary .ico{width:19px;height:19px;color:var(--a-t)}
+.ow-find>summary .chev{width:14px;height:14px;stroke-width:2.6;color:var(--ios-label-3);transition:transform .2s var(--ease)}
+.ow-find[open]>summary .chev{transform:rotate(90deg)}
+.ow-fb,.ow-fb>div{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.ow-fb{padding:2px 16px 16px}
+.ow-fb .ico{width:15px;height:15px}
+/* a button that waits for a company: off, but easy to read */
+.ow-fb .btn:disabled{opacity:1;background:var(--fill);color:var(--muted)}
+.ow-ppl{list-style:none;margin:0;padding:0;align-self:stretch}
+.ow-ppl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 0;border-top:.5px solid var(--sep)}
+.ow-ppl li>div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.ow-ppl b{display:block;font-weight:600;font-size:15px;line-height:20px}
+/* a better way, in one line */
+.ow-tip{margin:0;font-size:14px;line-height:20px;color:var(--muted)}
+/* the draft */
+.ow-r .inp{width:100%}
+.ow-r textarea.inp{line-height:1.5;resize:none;overflow:hidden}
+.ow-fh{display:flex;align-items:center;gap:12px}
+.ow-fh .lbl{flex:1;margin:0}
+.ow-fh .foldbtn{min-width:44px;text-align:right}
+.ow-fh .foldbtn:disabled{color:var(--muted);cursor:default;opacity:.6}
+#owCount{font-size:13px;color:var(--c-t)}
+#owSt{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#owSt .fd-note{align-self:stretch}
+
+/* the log */
+.card.ol-list{list-style:none;margin:0;padding:4px 8px;gap:0}
+.ol-row{display:flex;align-items:center;gap:10px;padding:4px 8px;position:relative;min-width:0}
+.ol-row+.ol-row::before{content:"";position:absolute;left:16px;right:8px;top:0;border-top:.5px solid var(--sep)}
+.ol-row .fd-t{flex:1}
+.ol-d{font-size:13px;line-height:18px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.selw.ol-st{border-radius:999px;background:var(--c-s);color:var(--c-t);flex:none;max-width:none}
+.selw.ol-st .sel{width:112px;min-height:32px;padding:0 28px 0 14px;border-radius:999px;font-size:14px;font-weight:600;line-height:18px;text-align:left;text-align-last:left}
+.selw.ol-st .ico{right:11px;width:13px;height:13px;stroke-width:2.6}
+.ol-none{align-items:center}
+.ol-none p{margin:0}
+/* drafted, sent, replied */
+.ol-line{list-style:none;margin:0;padding:0;display:flex}
+.ol-line li{flex:1;position:relative;padding-top:18px;font-size:13px;line-height:18px;color:var(--muted)}
+.ol-line li::before{content:"";position:absolute;left:0;right:0;top:5px;height:3px;background:var(--fill)}
+.ol-line li::after{content:"";position:absolute;left:0;top:0;width:13px;height:13px;border-radius:50%;background:var(--ios-fill)}
+.ol-line li.on::after{background:var(--green)}
+.ol-line li:last-child{flex:0 1 auto}
+.ol-line b{display:block;color:var(--ink);font-weight:600}
+.ol-sub{margin:0;overflow-wrap:anywhere}
+
+@media (max-width:1100px){.ow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .ow .itext .tinp{min-height:44px}
+  .card.ol-list{padding:4px 0}
+  .ol-row{padding:4px 12px 4px 16px}
+  .ol-row+.ol-row::before{right:0}
+  .ol-d{display:none}
+  .selw.ol-st .sel{min-height:44px;font-size:16px;width:118px}
+  .ow-r .toolbar .btn{flex:1 1 auto}
+}

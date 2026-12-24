@@ -1,0 +1,133 @@
+/* ---------- Schedule: the tabs Plan (70_schedule.js) and Runs (41_control.js) ----------
+   Rows, switches, steppers, day buttons and chips come from 36_ios_rows.css and 60_kit.css. */
+/* title of a group with the small "Saved" sign beside it */
+.sch-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-right:16px}
+.sch-sign{font:600 13px/18px var(--f-ui);color:var(--muted);white-space:nowrap}
+.sch-sign[data-k="ok"]{color:var(--ok-t)}
+.sch-sign[data-k="warn"]{color:var(--warn-t)}
+.sch-sign[data-k="bad"]{color:var(--bad-t)}
+#v-sched :is(.grp-f,.empty){margin:0}
+.grp-f:empty,#schNote:empty{display:none}
+.sch-note{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--panel);box-shadow:var(--shadow);font-size:14px;line-height:19px}
+.sch-note>.ico{width:18px;height:18px;color:var(--muted);flex:none}
+.sch-note span{flex:1;min-width:0}
+/* a line between the parts of one group */
+.sch-parts>*{position:relative}
+.sch-parts>*+*:not(form):not(ul):not(.fams):not(:empty)::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep);z-index:1}
+.sch-err{flex-basis:100%;margin:0;font-size:13px;line-height:18px;color:var(--bad-t)}
+.sch-err.soft{color:var(--muted)}
+.sch-err:empty,.sch-err[hidden]{display:none}
+.sch-bad{color:var(--bad-t);font-weight:600}
+.days-row{flex-wrap:wrap}
+/* times */
+.slot{flex-wrap:wrap;row-gap:2px}
+.slot .times{flex:1 1 0;flex-wrap:nowrap}
+.slot .tinp{flex:0 1 128px;text-align:center}
+.slot .sch-err{padding:0 0 6px 42px}
+/* two ways, one with a tick */
+.sch-tick{width:20px;height:20px;stroke-width:2.6;color:var(--a-t);flex:none;visibility:hidden}
+[aria-pressed="true"]>.sch-tick{visibility:visible}
+/* job types and "More": the line that opens them says what is picked */
+#v-sched .chev{transition:transform .2s var(--ease)}
+#v-sched [aria-expanded="true"]>.chev{transform:rotate(90deg)}
+[data-act="sch-fold"] small{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#v-sched .fams{padding-top:2px}
+#v-sched .fams[hidden]{display:none}
+/* chips: own places and types can be taken away again */
+.sch-plus{background:none;color:var(--a-t)}
+.fams .chipbtn.sch-plus .ico{display:block}
+.sch-own{display:inline-flex;align-items:center;max-width:100%;border-radius:var(--r-chip);background:var(--fill)}
+.sch-own.on{background:var(--a);color:var(--a-ink)}
+/* what counts without a choice: nothing to take away */
+.sch-nm.one{padding-right:13px}
+.sch-own .chipbtn{padding-right:4px;background:none;min-width:0}
+.sch-own .chipbtn span,.sch-nm{overflow-wrap:anywhere;min-width:0}
+.sch-nm{padding:8px 0 8px 13px;font:500 14px/18px var(--f-ui);letter-spacing:-.01em}
+.sch-x{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:34px;height:36px;display:grid;place-items:center;border-radius:var(--r-chip)}
+.sch-x .ico{width:13px;height:13px;stroke-width:3;opacity:.75}
+.sch-x:hover .ico{opacity:1}
+.sch-x:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.sch-own.on .sch-x:focus-visible,.sch-own.on .chipbtn:focus-visible{outline-color:var(--a-ink);outline-offset:-4px}
+.sch-x:disabled{opacity:.4;cursor:default}
+/* small forms that open inside a group */
+.sch-addf{display:flex;flex-direction:column;gap:6px;padding:4px 16px 14px}
+.sch-addf[hidden]{display:none}
+.sch-addf .lbl{margin:0}
+.sch-addf .toolbar{flex-wrap:nowrap}
+.sch-addf .inp{flex:1;min-width:0;width:100%}
+.sch-addf .sub{margin:0}
+.sch-addf .sub:empty{display:none}
+/* the group Where: small titles inside "More", and the three ways of working in one row */
+.sch-lab{margin:0;padding:11px 16px 0;font-size:16px;line-height:21px;letter-spacing:-.02em}
+#v-sched .sch-lab+.fams{padding-top:8px}
+#schWay{padding:10px 16px}
+.sch-way{display:flex;width:100%}
+.sch-way button{flex:1 1 auto;min-width:44px;padding:0 8px;white-space:nowrap}
+.sch-land{display:flex;flex-direction:column;gap:6px}
+.sch-land[hidden]{display:none}
+#v-sched #schPlaces{padding-top:12px}
+#schPay .sch-err{padding:0 16px 8px}
+#schPay .sch-err+.irow::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+#schPay .tinp{width:128px;text-align:right}
+/* suggestions under a box, here, in the sheets and in Find jobs: one row each, as wide as the box, the whole row is the button */
+.sug{display:flex;flex-direction:column;margin:0}
+/* the sheet of Right to work */
+.rt-c .inp{width:100%}
+.rt-c .grp-f{padding:4px 0 0}
+.rt-c .sug{margin-top:6px}
+.sug:empty,.sug[hidden]{display:none}
+.sug-b{all:unset;box-sizing:border-box;cursor:pointer;position:relative;min-height:36px;padding:7px 12px;border-radius:10px;font:500 15px/20px var(--f-ui);letter-spacing:-.01em;color:var(--a-t);overflow-wrap:anywhere}
+.sug-b+.sug-b::before{content:"";position:absolute;left:12px;right:0;top:0;border-top:.5px solid var(--sep)}
+.sug-b:hover{background:var(--fill)}
+.sug-b:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+/* what must be true before it sends by itself */
+.sch-p{margin:0}
+.sch-checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.sch-checks li{display:flex;gap:10px;align-items:flex-start}
+.sch-checks .ico{width:18px;height:18px;color:var(--green-t);stroke-width:2.6;flex:none;margin-top:1px}
+.nextlist li.morerow{justify-content:center;min-height:0;padding:0 0 8px}
+.nextlist li.morerow::before{content:none}
+
+/* ---------- Runs ---------- */
+.run-st{display:flex;flex-direction:column;gap:8px;padding:12px 16px 14px}
+.run-st p{margin:0;overflow-wrap:anywhere}
+.run-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:32px}
+.run-st>a.btn{align-self:flex-start;margin-top:4px}
+.run-fix{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:20px}
+.run-fix li::marker{font-weight:600;color:var(--muted)}
+.run-st+.irow::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+.irow .run-go{width:16px;height:16px;color:var(--a-t);flex:none}
+.run-list{list-style:none;margin:0;padding:0}
+.run-list>li{position:relative}
+.run-list>li+li:not(.morerow)::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:.5px solid var(--sep)}
+.run-list>.morerow{padding:0 0 10px}
+/* a request */
+.run-rq{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:10px 16px 12px}
+.run-rq .g{grid-column:1/-1;min-width:0;font-size:15px;line-height:20px;overflow-wrap:anywhere}
+.run-rq .g .sub{margin:2px 0 0}
+/* a run: one line and two lines of what it did, open for the rest */
+.run-h{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;width:100%;min-height:56px;padding:10px 16px;position:relative}
+.run-h:hover{background:var(--fill)}
+.run-h:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:12px}
+.run-w{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-width:0}
+.run-w b{font-weight:600;font-variant-numeric:tabular-nums}
+.run-h .chev{width:14px;height:14px;color:var(--ios-label-3);stroke-width:2.6}
+.run-s{grid-column:1/-1;font-size:14px;line-height:19px;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.run-d{padding:0 16px 14px;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.run-d p{margin:0 0 10px;white-space:pre-line}
+.run-d dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0 0 12px}
+.run-d dt{color:var(--muted)}
+.run-d dd{margin:0}
+@media (max-width:860px){
+  .sch-x{width:44px;height:44px}
+  .sch-own .chipbtn{padding-right:0}
+  .sug-b{min-height:44px;padding-block:11px;font-size:16px}
+  #schWay{padding-inline:12px}
+  .sch-way button{padding:0 6px}
+  .slot .sch-err{padding-left:42px}
+}
+@media (max-width:420px){.slot .tinp{padding:0 6px}}
+/* seven days of 44 pixels just fit 360; below that the weekend gets its own line */
+@media (max-width:359px){.sch-way button{font-size:13px;padding:0 4px}}
+@media (max-width:374px){#v-sched .days-row{padding-inline:4px}}
+@media (max-width:359px){#v-sched .days-row{padding-inline:12px}#v-sched .days{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}}

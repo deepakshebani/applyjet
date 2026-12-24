@@ -1,0 +1,158 @@
+/* ---------- Resumes: quick resume, the list, one resume, edit, improve, letter (js 33 and 37). Inspiration is in 31_inspiration.css ---------- */
+.resgrid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:20px;align-items:start}
+.rescol,.resdetail,.reslist{display:flex;flex-direction:column;gap:16px;min-width:0}
+.reslist{gap:10px}
+
+/* a text box is as tall as its text: nothing scrolls inside it */
+#v-res textarea.inp,#resJd,#insText{field-sizing:content;width:100%;min-height:44px;resize:none;overflow:hidden;line-height:1.45;overflow-wrap:anywhere}
+
+/* quick resume */
+#qrCard #qrOut:empty{display:none}
+#qrOut,#qrForm{display:flex;flex-direction:column;gap:12px;min-width:0}
+#qrForm[hidden],#qrOut p:empty{display:none}
+#qrForm{gap:8px}
+#qrForm .lbl{margin:0;font-size:15px;line-height:20px;font-weight:600;color:var(--ink)}
+#v-res #qrIn{max-height:none}
+/* a pasted job ad makes the box long: the button stays in reach */
+.qr-go{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:12px}
+.qr-go .btn{flex:1}
+.qr-go .btn[hidden]{display:none}
+.qr-t{display:flex;flex-direction:column;gap:1px;min-width:0;overflow-wrap:anywhere}
+.qr-t b{font:600 17px/22px var(--f-display);letter-spacing:-.024em}
+.qr-msg{margin:0;font-size:15px;line-height:20px}
+.qr-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.qr-steps li{display:flex;align-items:center;gap:10px;min-height:32px;font-size:15px;line-height:20px;color:var(--muted)}
+.qr-steps li[data-s="now"],.qr-steps li[data-s="fail"]{color:var(--ink);font-weight:600}
+.qr-steps li .sub{margin-left:auto;font-weight:400;text-align:right}
+.qr-steps .mk{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--ios-label-3)}
+.qr-steps .mk .ico{width:12px;height:12px;stroke-width:3.2}
+.qr-steps li[data-s="done"] .mk{background:var(--green);color:var(--panel);box-shadow:none}
+.qr-steps li[data-s="fail"] .mk{background:var(--bad-soft);color:var(--bad-t);box-shadow:none}
+.qr-steps li[data-s="now"] .mk{box-shadow:none;border:2.5px solid var(--a-soft);border-top-color:var(--a-pop);animation:qrspin .9s linear infinite}
+@keyframes qrspin{to{transform:rotate(1turn)}}
+
+/* search field above a list; also used in the sheets that pick a resume or an application */
+.ressearch{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:12px;background:var(--fill);color:var(--muted);min-width:0}
+.ressearch[hidden]{display:none}
+.ressearch .ico{width:17px;height:17px}
+.ressearch input{all:unset;flex:1;min-width:0;min-height:40px;color:var(--ink);font-size:16px;line-height:21px}
+.ressearch input::-webkit-search-cancel-button{-webkit-appearance:none}
+.ressearch:focus-within{outline:2px solid var(--blue);outline-offset:1px}
+
+/* the list */
+.rrows{list-style:none;margin:0;padding:0;background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.rrows[hidden]{display:none}
+.rrows>li{position:relative;min-width:0}
+.rrows>li+li::before{content:"";position:absolute;left:62px;right:0;top:0;border-top:.5px solid var(--sep)}
+.rrows>li.morerow::before{left:0}
+.rrows>li.morerow{padding-bottom:8px}
+.rrow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 14px;min-width:0}
+.rrow:hover{background:var(--fill)}
+.rrow[aria-current="true"]{background:var(--a-soft)}
+.rrow:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:14px}
+.rrow .g,.rrow .e{display:flex;flex-direction:column;min-width:0}
+.rrow .g{flex:1}
+.rrow .e{flex:none;align-items:flex-end;text-align:right}
+.rrow .t{font-weight:600;font-size:16px;line-height:21px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .s{font-size:13px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .e b{font-size:16px;line-height:21px;font-weight:650;color:var(--c-t)}
+.rrow .e .s[data-c]{color:var(--c-t)}
+
+/* one resume */
+#v-res .backbtn{margin-block:-8px -10px}
+.rd-home{display:none}
+.rd-h{display:flex;align-items:flex-start;gap:14px;min-width:0}
+.rd-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.rd-t h2{font:700 26px/32px var(--f-display);letter-spacing:-.022em}
+.rd-t p{margin:2px 0 0;font-size:16px;line-height:21px}
+.rd-t p.sub{font-size:14px;line-height:19px}
+.rd-s{flex:none;display:flex;flex-direction:column;align-items:center;min-width:72px;padding:6px 10px;border-radius:16px;background:var(--c-s);color:var(--c-t)}
+.rd-s b{font:700 28px/32px var(--f-display);letter-spacing:-.02em}
+.rd-s span{font-size:12px;line-height:16px;font-weight:600}
+.rd-acts{display:flex;flex-wrap:wrap;gap:8px}
+.rd-act{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 14px;border-radius:12px;background:var(--a-soft);color:var(--a-ghost);font:600 14px/18px var(--f-ui);letter-spacing:-.01em;position:relative;min-width:0}
+.rd-act .ico{width:17px;height:17px}
+.rd-act.pri{background:var(--a);color:var(--a-ink)}
+.rd-act:hover{filter:brightness(.97)}
+.rd-act:active{transform:scale(.98)}
+.rd-act:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.rd-act.has::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--green)}
+.rd-app .lab small{white-space:normal}
+.rd-app small:empty{display:none}
+#v-res .card>.irow{padding-inline:0}
+.rd-save,.rd-one{align-self:flex-start}
+.rd-wait{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;padding:8px 8px 8px 14px;border-radius:14px;background:var(--warn-soft);color:var(--warn-t);font-size:14px;line-height:19px}
+.rd-wait[hidden]{display:none}
+.rd-wait>span{flex:1 1 180px;min-width:0}
+.rd-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rd-chip{display:inline-flex;align-items:center;min-height:28px;padding:2px 10px;border-radius:9px;background:var(--fill);font-size:14px;line-height:19px;overflow-wrap:anywhere}
+.rd-chips .chipbtn[aria-pressed="true"]{background:var(--a-soft);color:var(--a-ghost)}
+.rd-chips .chipbtn[aria-pressed="false"]{text-decoration:line-through;color:var(--muted)}
+.resdetail>p,.ajsheet-b>p,#v-res .card>p,#v-res .card div>p{margin:0}
+#v-res .card div>p.sub{margin-top:8px}
+#v-res [data-c]:is(span):not(.pill):not(.rrow *){color:var(--c-t)}
+.rd-iss{display:flex;flex-direction:column;gap:6px}
+.rd-is{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:36px;padding:7px 10px 7px 12px;border-radius:12px;background:var(--c-s);color:var(--c-t);font-size:14px;line-height:19px;overflow-wrap:anywhere}
+.rd-is>span{flex:1;min-width:0}
+.rd-is .ico{width:17px;height:17px;flex:none}
+.rd-is .chev{width:13px;height:13px;stroke-width:2.6;opacity:.7}
+button.rd-is{cursor:pointer}
+button.rd-is:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.rd-notes{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:15px;line-height:20px;overflow-wrap:anywhere}
+.rd-notes li[data-c="red"]{color:var(--c-t);font-weight:600}
+.more-d .rd-notes{padding-top:4px;color:var(--muted);font-size:14px;line-height:19px}
+
+/* the preview: a white page in light and in dark, as tall as the text */
+.rv{background:var(--paper);color:var(--paper-ink);border-radius:12px;padding:22px 24px;font:13px/1.45 Calibri,Carlito,"Segoe UI",Arial,sans-serif;letter-spacing:0;box-shadow:inset 0 0 0 .5px var(--line);overflow-wrap:anywhere}
+.rv-name{text-align:center;font-weight:700;font-size:20px}
+.rv-contact{text-align:center;font-size:11.5px;margin-bottom:6px}
+.rv-h{font-weight:700;font-size:13.5px;border-bottom:1px solid var(--paper-ink);margin:12px 0 4px;padding-bottom:1px}
+.rv-l{margin:6px 0 2px}
+.rv ul{margin:0;padding-left:18px}
+.rv li{margin:2px 0}
+#v-res .wordview{overflow:clip;min-height:0}
+
+/* edit and letter: the text, and a bar that stays in reach */
+#v-res .rd-text{font:15px/1.5 var(--f-ui);padding:16px;min-height:50vh;background:var(--panel);box-shadow:var(--shadow)}
+#v-res .rd-let{min-height:38vh}
+.rd-bar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 12px 10px 16px;border-radius:18px;background:var(--mat-thick);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:.5px solid var(--mat-line);box-shadow:var(--shadow-float)}
+.rd-live{flex:1 1 220px;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0}
+.rd-live .sub{display:flex;flex-wrap:wrap;gap:0 12px;font-size:14px;line-height:18px}
+.rd-mini{display:flex;gap:6px;margin-left:auto}
+.rd-btns{display:flex;gap:8px;justify-content:flex-end}
+.rd-cmp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rd-cmp>.ico{color:var(--muted)}
+.rd-cmp>p{flex:1 1 160px;font-size:15px;line-height:20px}
+.rd-diff{display:flex;flex-direction:column;gap:4px;padding-top:4px;font-size:14px;line-height:19px}
+.rd-diff p{margin:0;padding:5px 10px;border-radius:9px;overflow-wrap:anywhere}
+.rd-diff [data-d="-"]{background:var(--bad-soft);color:var(--bad-t);text-decoration:line-through}
+.rd-diff [data-d="+"]{background:var(--ok-soft);color:var(--ok-t)}
+.rd-links [aria-current="true"],#insPick [aria-current="true"]{background:var(--a-soft)}
+
+@media (max-width:860px){
+  .resgrid{grid-template-columns:minmax(0,1fr)}
+  .resdetail{display:none}
+  .ressearch,.ressearch input{min-height:44px}
+  .rrow{min-height:64px}
+  /* a resume is its own page: the title, the tabs and the list step aside */
+  #v-res.res-on .resdetail{display:flex}
+  #v-res.res-on>.head,#v-res.res-on>.tabs,#v-res.res-on .rescol{display:none}
+  .rd-home{display:inline-flex}
+  #v-res .backbtn{margin-top:0}
+  .rd-acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+  .rd-act{flex-direction:column;gap:3px;min-height:60px;padding:6px 2px;border-radius:14px;font-size:12px;line-height:16px;letter-spacing:0;text-align:center}
+  .rd-act .ico{width:21px;height:21px}
+  .rd-save,.rd-one{align-self:stretch}
+  .rd-is{min-height:44px}
+  .rv{padding:16px 14px}
+  #v-res .rd-text{font-size:16px;padding:14px;margin-inline:-4px;width:calc(100% + 8px)}
+  .rd-bar{bottom:calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom,0px));margin-inline:-6px;padding:10px 12px;gap:8px}
+  .qr-go{bottom:calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom,0px))}
+  /* one line: what it says, then the buttons */
+  .rd-live{flex:1 1 130px;gap:6px}
+  .rd-ib{width:44px;padding:0}
+  .rd-ib span{display:none}
+  .card .rd-btns .btn{flex:1;padding-inline:8px}
+  /* the assistant button would lie on the bar */
+  body:has(#v-res:not([hidden]) .rd-bar) .edge-h{opacity:0;pointer-events:none;visibility:hidden}
+}

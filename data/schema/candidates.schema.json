@@ -1,0 +1,78 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "applyjet/candidates.schema.json",
+ "title": "Job rows: jobs/candidates.json (written by find) and the --import file (written by a model)",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "required": [
+   "company",
+   "title",
+   "url"
+  ],
+  "properties": {
+   "company": {
+    "type": "string"
+   },
+   "title": {
+    "type": "string",
+    "description": "Job title as posted ('role' is accepted on import)"
+   },
+   "url": {
+    "type": "string",
+    "description": "Posting URL ('link' is accepted on import)"
+   },
+   "location": {
+    "type": "string",
+    "description": "The place exactly as the source says it, such as 'Hybrid, Berlin, Germany' or 'Remote, Canada'; empty when it says none. tools/world.py decides if it fits the plan"
+   },
+   "posted": {
+    "type": "string",
+    "description": "Posted date or '3 days ago'"
+   },
+   "source": {
+    "type": "string"
+   },
+   "text": {
+    "type": "string",
+    "description": "Optional words of the posting; used for place, way, right to work, language, pay and years, then dropped"
+   },
+   "flags": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "Written by find: senior title, title to avoid, N+ years, tracked as <id>, and why the job does not fit (right to work, sponsor, language, pay)"
+   },
+   "way": {
+    "type": "string",
+    "enum": [
+     "",
+     "onsite",
+     "hybrid",
+     "remote"
+    ],
+    "description": "Written by find: the way of working, empty = not said"
+   },
+   "remote_in": {
+    "type": "string",
+    "description": "Written by find: where a remote job is open, empty = not stated"
+   },
+   "marks": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "Written by find: short remarks of tools/world.py, such as 'remote area not stated'"
+   },
+   "clear": {
+    "type": "boolean",
+    "description": "Written by find: false when the place or the way of working is not certain"
+   },
+   "top_tier": {
+    "type": "boolean",
+    "description": "Written by find"
+   }
+  }
+ }
+}

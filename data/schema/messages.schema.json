@@ -1,0 +1,33 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "applyjet/messages.schema.json",
+ "title": "Inbox messages for `applyjet gmail --messages <file>` (read with the model's own Gmail connector, read-only)",
+ "type": "array",
+ "items": {
+  "type": "object",
+  "required": [
+   "subject"
+  ],
+  "properties": {
+   "date": {
+    "type": "string",
+    "description": "RFC 2822 or YYYY-MM-DD"
+   },
+   "from": {
+    "type": "string",
+    "description": "Sender ('sender' also accepted)"
+   },
+   "subject": {
+    "type": "string"
+   },
+   "body": {
+    "type": "string",
+    "description": "Plain text body ('snippet' also accepted)"
+   },
+   "url": {
+    "type": "string",
+    "description": "Link to the thread, stored as email_url"
+   }
+  }
+ }
+}

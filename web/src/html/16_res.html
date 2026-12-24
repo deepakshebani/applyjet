@@ -1,0 +1,25 @@
+    <!-- RESUMES: drawn by js 33 (quick resume), 37 (list and one resume) and 42 (inspiration) -->
+    <section class="view" id="v-res" hidden>
+      <div class="head"><div class="grow"><div class="ht"><h1>Resumes</h1><button type="button" class="help" data-act="help" data-arg="res" aria-label="How it works" title="How it works"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></button></div></div></div>
+      <div class="seg ios tabs" role="tablist" aria-label="Resumes" data-tabs="res"><button type="button" role="tab" data-tab="list">My resumes</button><button type="button" role="tab" data-tab="ins">Inspiration</button></div>
+      <div data-panel="res:list" role="tabpanel" aria-label="My resumes">
+        <div class="resgrid">
+          <div class="rescol">
+            <section class="card" id="qrCard" aria-label="New resume for a job">
+              <div id="qrOut"></div>
+              <div id="qrForm"><label class="lbl" for="qrIn" id="qrLbl">Paste a job link or the job text</label><textarea class="inp" id="qrIn" rows="1" autocomplete="off"></textarea><div class="qr-go"><button class="btn ghost" id="qrNo" type="button" data-act="qr" data-arg="back" hidden>Back</button><button class="btn" id="qrGo" type="button" data-act="qr-go">Build resume</button></div></div>
+            </section>
+            <section class="reslist" aria-label="My resumes">
+              <label class="ressearch" id="resFind" hidden><span class="visually-hidden">Search resumes</span><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="resQ" autocomplete="off"><span class="sub num" id="resCount" aria-live="polite"></span></label>
+              <ul class="rrows" id="resNew" hidden></ul>
+              <ul class="rrows" id="resList"><li class="empty">Loading your resumes…</li></ul>
+            </section>
+          </div>
+          <div class="resdetail" id="resDetail"></div>
+        </div>
+      </div>
+      <div data-panel="res:ins" role="tabpanel" aria-label="Inspiration" hidden>
+        <div class="inshead"><p class="sub">Resumes of people who got hired. Learn how they are written, never copy the facts.</p><button class="btn" id="insAdd" type="button" data-act="ins-add"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Add a resume</button></div>
+        <div id="insList"><div class="card empty">Loading…</div></div>
+      </div>
+    </section>

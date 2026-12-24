@@ -1,0 +1,103 @@
+{
+ "apiVersion": "2.4.1",
+ "documentationUrl": "https://jobi.cy/apidocs",
+ "unifiedEndpoint": "https://jobicy.com/api/jobs",
+ "friendlyNotice": "A shortened answer; the companies are made up.",
+ "jobCount": 4,
+ "lastUpdate": "2026-12-23T13:07:58+00:00",
+ "nextCursor": null,
+ "hasMore": false,
+ "appliedFilters": {
+  "count": 100,
+  "geo": "germany",
+  "tag": "sales"
+ },
+ "statusCode": 200,
+ "success": true,
+ "jobs": [
+  {
+   "id": "101",
+   "url": "https://jobicy.com/jobs/101-partner-manager-8211-emea",
+   "jobSlug": "101-partner-manager-8211-emea",
+   "jobTitle": "Partner Manager &#8211; EMEA",
+   "companySlug": "bright-&amp;-co",
+   "companyName": "Bright &amp; Co",
+   "companyLogo": "https://jobicy.com/data/example.jpg",
+   "jobIndustry": [
+    "Sales"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "EMEA,  LATAM,  Canada,  USA",
+   "jobLevel": "Any",
+   "jobExcerpt": "You work with our partners.",
+   "jobDescription": "<p>You work with our partners.</p>",
+   "pubDate": "2026-12-19T09:00:00+00:00",
+   "expiryDate": "2027-01-22T23:59:59+00:00"
+  },
+  {
+   "id": "102",
+   "url": "https://jobicy.com/jobs/102-account-executive",
+   "jobSlug": "102-account-executive",
+   "jobTitle": "Account Executive",
+   "companySlug": "cedar-cloud",
+   "companyName": "Cedar Cloud",
+   "companyLogo": "https://jobicy.com/data/example.jpg",
+   "jobIndustry": [
+    "Sales"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Germany,  UK",
+   "jobLevel": "Any",
+   "jobExcerpt": "You sell software.",
+   "jobDescription": "<p>You sell software.</p>",
+   "pubDate": "2026-12-18T09:00:00+00:00",
+   "expiryDate": "2027-01-22T23:59:59+00:00"
+  },
+  {
+   "id": "103",
+   "url": "https://jobicy.com/jobs/103-customer-success-manager",
+   "jobSlug": "103-customer-success-manager",
+   "jobTitle": "Customer Success Manager",
+   "companySlug": "dune-media",
+   "companyName": "Dune Media",
+   "companyLogo": "https://jobicy.com/data/example.jpg",
+   "jobIndustry": [
+    "Sales"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Anywhere",
+   "jobLevel": "Any",
+   "jobExcerpt": "Welcome. This is a hybrid role in our Berlin office, three d",
+   "jobDescription": "<p>Welcome. This is a hybrid role in our Berlin office, three days a week in the office.</p>",
+   "pubDate": "2026-12-18T09:00:00+00:00",
+   "expiryDate": "2027-01-22T23:59:59+00:00"
+  },
+  {
+   "id": "104",
+   "url": "https://jobicy.com/jobs/104-backend-engineer",
+   "jobSlug": "104-backend-engineer",
+   "jobTitle": "Backend Engineer",
+   "companySlug": "elm-street",
+   "companyName": "Elm Street",
+   "companyLogo": "https://jobicy.com/data/example.jpg",
+   "jobIndustry": [
+    "Sales"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Europe",
+   "jobLevel": "Any",
+   "jobExcerpt": "You write code.",
+   "jobDescription": "<p>You write code.</p>",
+   "pubDate": "2026-12-18T09:00:00+00:00",
+   "expiryDate": "2027-01-22T23:59:59+00:00"
+  }
+ ]
+}

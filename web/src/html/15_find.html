@@ -1,0 +1,22 @@
+    <!-- FIND JOBS: drawn by 40_find.js -->
+    <section class="view" id="v-find" hidden>
+      <div class="head"><div class="grow"><h1>Find jobs</h1><p>Tap a job type or type your own words. Add the good ones to your dashboard.</p></div></div>
+      <form class="card fd-form" id="fForm" autocomplete="off">
+        <div><label class="lbl" for="fKw">Job title or words</label>
+          <div class="fd-q"><input class="inp" id="fKw" type="text" maxlength="120" enterkeyhint="search"><button class="btn" type="submit" id="fGo"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>Search</button></div></div>
+        <div class="fd-types" id="fTypes" role="group" aria-label="Job types from your schedule"></div>
+        <details class="fd-where" id="fWhere"><summary><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><span id="fSum"></span><svg class="ico chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="fd-w">
+            <div><div class="fd-wh"><span class="lbl" id="fPlacesL">Places</span><button type="button" class="foldbtn" data-v="sched" data-tab-to="plan">Change places</button></div>
+              <div class="toolbar" id="fPlaces" role="group" aria-labelledby="fPlacesL"></div>
+              <label class="lbl" for="fExtra">Another place</label><input class="inp" id="fExtra" type="text" maxlength="120" autocapitalize="words" spellcheck="false" aria-describedby="fExtraE"><p class="sch-err" id="fExtraE" role="alert"></p><div class="sug" id="fExtraS" role="group" aria-label="Places that fit"></div></div>
+            <div><div class="fd-wh"><span class="lbl" id="fSitesL">Sites</span><button type="button" class="foldbtn" data-cust="connections" data-cust-sub="sites">Manage sites</button></div>
+              <div class="toolbar" id="fSites" role="group" aria-labelledby="fSitesL"></div>
+              <p class="sub" id="fNote"></p></div>
+          </div></details>
+      </form>
+      <div id="fState" aria-live="polite"></div>
+      <div id="fRes"></div>
+      <div id="fMore"></div>
+    </section>
+

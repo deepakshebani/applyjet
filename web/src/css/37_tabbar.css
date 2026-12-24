@@ -1,0 +1,30 @@
+/* ---------- sheets from the bottom, and the More sheet ----------
+   .jh-scrim (the dark area), .grabber, .sheet-h and .ib2 (the round X) are shared with openSheet() in 01_kit.js. The tab bar itself is
+   styled in 50_responsive.css; 12_nav.js fills both, 72_chrome.js opens the sheet. */
+.bottomnav{display:none}
+.jh-scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease);z-index:70}
+.jh-scrim.on{opacity:1;pointer-events:auto}
+.jh-sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;max-height:86dvh;overflow:auto;overscroll-behavior:contain;
+  background:var(--mat-thick);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:.5px solid var(--mat-line);
+  border-radius:24px 24px 0 0;box-shadow:var(--shadow-float);padding:6px 16px calc(20px + env(safe-area-inset-bottom,0px));
+  transform:translateY(105%);visibility:hidden;transition:transform 420ms var(--ease),visibility 0s linear 420ms}
+.jh-sheet.open{transform:none;visibility:visible;transition:transform 420ms var(--ease),visibility 0s}
+.grabber{width:36px;height:5px;border-radius:3px;background:var(--ios-label-3);margin:4px auto 8px}
+.sheet-h{display:flex;align-items:center;gap:8px;padding:4px 4px 12px}
+.sheet-h h2{font:700 22px/28px var(--f-display);letter-spacing:-.024em;margin-right:auto;min-width:0;overflow-wrap:anywhere}
+/* the rows of the More sheet: a screen, Export, or a link of the person's own */
+.sheet-list{background:var(--panel);border-radius:18px;overflow:hidden}
+.sheet-list :is(button,a){all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;position:relative;font-size:16px;line-height:21px;letter-spacing:-.02em;color:var(--ink)}
+.sheet-list :is(button,a)+:is(button,a)::before{content:"";position:absolute;left:56px;right:0;top:0;border-top:.5px solid var(--sep)}
+.sheet-list :is(button,a):active{background:var(--fill)}
+.sheet-list [aria-current="page"]{color:var(--a-t);font-weight:600}
+.sheet-list :is(button,a):focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:18px}
+.sheet-list [hidden]{display:none}
+.sheet-list .tile{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none;background:var(--tile,var(--blue))}
+.sheet-list .tile .ico{width:17px;height:17px;stroke-width:2}
+.sheet-list .lbl2{flex:1;min-width:0;overflow-wrap:anywhere}
+.sheet-list .chev{width:14px;height:14px;color:var(--ios-label-3);stroke-width:2.6}
+.sheet-list .badge{flex:none;font:600 12px/18px var(--f-ui);background:var(--badge-red);color:#fff;border-radius:999px;padding:0 7px}
+.ib2{all:unset;box-sizing:border-box;cursor:pointer;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--fill);color:var(--muted)}
+.ib2 .ico{width:15px;height:15px;stroke-width:2.6}
+.ib2:focus-visible{outline:2px solid var(--blue)}

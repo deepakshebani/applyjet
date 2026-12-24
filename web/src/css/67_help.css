@@ -1,0 +1,20 @@
+/* ---------- the small i beside a title, and its sheet "How it works" (29_help.js) ---------- */
+.ht{display:flex;align-items:center;gap:4px;min-width:0}
+.ht>:is(h1,h2){min-width:0;overflow-wrap:anywhere}
+.help{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--a-t);-webkit-user-select:none;user-select:none}
+.help[hidden]{display:none}
+.help .ico{width:20px;height:20px}
+@media (hover:hover){.help:hover{background:var(--a-soft)}}
+.help:active{opacity:.6}
+.help:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.howto{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;counter-reset:how}
+.howto li{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;counter-increment:how;font-size:15px;line-height:20px}
+.howto li::before{content:counter(how);grid-row:1/3;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--a-soft);color:var(--a-ghost);font:600 14px/1 var(--f-ui)}
+.howto b{font-weight:600}
+.howto span,.howto-f{color:var(--muted)}
+.howto-f{margin:0;padding-top:12px;border-top:.5px solid var(--sep);font-size:14px;line-height:19px}
+@media (min-width:861px){.ajsheet.tip{width:min(420px,calc(100vw - 32px))}}
+@media (max-width:860px){
+  .ht{gap:0}
+  .help{width:44px;height:44px;margin-block:-2px}
+}

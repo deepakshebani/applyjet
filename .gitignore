@@ -1,0 +1,103 @@
+# Personal data: everything about you, the jobs you apply for and other people stays on your computer.
+# (Only in a PRIVATE repository of your own may you take lines out of this part, see docs/model_adapters.md, "Runs in the cloud".)
+/profile/
+/profile_*/
+/profile.*/
+!/profile.template/
+!/profile.example/
+/jobs/
+/resumes/
+/resumes_md/
+/exports/
+/reports/*
+!/reports/.keep
+/data/*
+!/data/ats_hound_dict.json
+!/data/schema/
+!/data/confirmations/
+/data/confirmations/*
+!/data/confirmations/.keep
+!/data/settings/
+/data/settings/*
+!/data/settings/schedule.example.json
+# clients (docs/clients.md): only the README and the made-up demo-nora
+/clients/*
+!/clients/README.md
+!/clients/demo-nora/
+/clients/demo-nora/profile/*
+!/clients/demo-nora/profile/base_cv.docx
+!/clients/demo-nora/profile/candidate.json
+!/clients/demo-nora/profile/facts.md
+!/clients/demo-nora/profile/projects_certs.md
+/clients/demo-nora/reports/
+# the page with your profile inside
+/web/dashboard.html
+/web/dist/
+/web/*.png
+# exports, backups, imports, lists, papers, postings and pictures that somebody saved in the main folder (a new file that belongs to
+# the project: git add -f, and a line with ! below)
+/*.json
+/*.jsonl
+/*.csv
+/*.tsv
+/*.xls
+/*.xlsx
+/*.sql
+/*.zip
+/*.docx
+/*.doc
+/*.pdf
+/*.odt
+/*.rtf
+/*.txt
+!/requirements.txt
+/*.md
+!/README.md
+!/AGENTS.md
+!/CLAUDE.md
+!/GEMINI.md
+!/THIRD_PARTY.md
+/*.html
+/*.htm
+/*.eml
+/*.msg
+/*.ics
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+/*.heic
+/tmp/
+
+# Databases, their side files and copies
+*.sqlite*
+*.db
+*.db-*
+*.bak
+*.backup*
+*.lock
+*.tmp
+~$*
+
+# Secrets: never commit (AGENTS.md section 6)
+.env
+.env.*
+*.env
+!.env.example
+*.key
+*.pem
+*token*.json
+credentials*.json
+client_secret*.json
+cookies*
+*.cookies
+
+# This computer
+__pycache__/
+*.pyc
+.claude/launch.json
+.claude/settings.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

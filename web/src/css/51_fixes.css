@@ -1,0 +1,87 @@
+/* ---------- QA round 1 fixes (20 Dec 2026) ---------- */
+/* thin scrollbars with no arrow buttons (Chromium/WebKit), thin in Firefox */
+::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ios-label) 22%,transparent);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ios-label) 36%,transparent)}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+@supports (-moz-appearance:none){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ios-label) 24%,transparent) transparent}.side,.edge-sug{scrollbar-width:none}}
+/* SVG chart text: system font, tabular numbers (the page scripts still ask for JetBrains Mono) */
+svg text{font-family:var(--f-ui)!important;font-variant-numeric:tabular-nums}
+/* example placeholders hidden: labels only */
+#a-role::placeholder,#a-source::placeholder,#a-link::placeholder,#resAsk::placeholder{color:transparent}
+/* board: desktop words vs phone words */
+.only-phone{display:none}
+.me .av{color:var(--a-ink)}
+/* board columns: fade the edge that has more to scroll to */
+.board.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
+.board.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px);mask-image:linear-gradient(to right,transparent,#000 40px)}
+.board.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 56px),transparent)}
+/* dashboard lists: whole rows, 5 shown, then Show all (no nested scroll box) */
+#latest,#inbox{max-height:none;overflow:visible}
+#latest:not(.all)>li:nth-child(n+6),#inbox:not(.all)>li:nth-child(n+6){display:none}
+.showall{align-self:flex-start}
+.showall[hidden]{display:none}
+/* list view (desktop): dates on one line, Source column only on wide screens */
+#listWrap td:nth-child(6),#listWrap td:nth-child(7),#listWrap td:nth-child(2)>span{white-space:nowrap}
+#listWrap td:first-child{min-width:200px}
+@media (min-width:861px) and (max-width:1439px){
+  #listWrap th:nth-child(5),#listWrap td:nth-child(5){display:none}
+  #listWrap td:nth-child(8){max-width:180px!important}
+  #listWrap th,#listWrap td{padding-inline:12px}
+  #listWrap table{min-width:0}
+}
+/* closed sheets and panels: out of the tab order once they have slid away */
+.drawer:not(.on){visibility:hidden;transition:transform 380ms var(--ease),visibility 0s linear 380ms}
+.drawer.on{visibility:visible}
+.modal:not(.on){visibility:hidden;transition:transform var(--dur) var(--ease),opacity var(--dur) var(--ease),visibility 0s linear var(--dur)}
+.modal.on{visibility:visible}
+.edge-p:not(.open){visibility:hidden;transition:transform 380ms var(--ease),visibility 0s linear 380ms}
+.edge-p.open{visibility:visible;transition:transform 380ms var(--ease),visibility 0s}
+/* assistant handle: under sheets and their scrim, hidden while any sheet, modal or the More sheet is open */
+.edge-h{z-index:45;width:22px;transition:opacity .2s var(--ease)}
+body:has(.drawer.on,.modal.on,.jh-sheet.open,.edge-p.open) .edge-h{opacity:0;pointer-events:none;visibility:hidden}
+/* desktop: cover the strip above the floating bar so scrolled content doesn't show through the gap */
+@media (min-width:861px){
+  html.jh-scrolled .top::before{content:"";position:absolute;left:-14px;right:-14px;bottom:100%;height:calc(13px + env(safe-area-inset-top,0px));background:var(--bg);pointer-events:none}
+}
+/* short desktop windows: tighter sidebar so the whole menu fits without scrolling */
+@media (min-width:861px) and (max-height:900px){
+  .side{gap:12px;padding-top:16px;padding-bottom:12px}
+  .nav :is(button,a){min-height:34px;padding:6px 12px}
+  .brand{font-size:18px}
+}
+@media (max-width:860px){
+  .only-desk{display:none}.only-phone{display:inline}
+  /* 44pt touch targets */
+  .search{min-height:44px}
+  .search input{padding:12px 0}
+  .dh .iconbtn,.mh .iconbtn,.req .iconbtn{width:44px;height:44px}
+  .hqzoom button{width:44px;height:44px}
+  .stepper button{height:44px;width:46px}
+  .hqchip,.edge-sug button{min-height:44px}
+  .ib{width:44px;height:44px}
+  .ib2{width:44px;height:44px;background:none;position:relative}
+  .ib2::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--fill)}
+  .ib2 .ico{position:relative}
+  details>summary{min-height:44px}
+  .chk{min-height:44px}
+  .list li.req .s{white-space:normal;overflow:visible}
+  .list li.req .s>a{display:inline-block;padding:13px 0;margin:-13px 0}
+  .irow.days-row{padding-inline:8px}
+  /* assistant handle parks above the tab bar, inside the page margin */
+  .edge-h{top:auto!important;bottom:calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom,0px));width:44px;height:72px}
+  .fams .chipbtn{min-height:44px}
+  .edge-h i{height:44px;margin-right:4px}
+  .edge-h.left i{margin:0 0 0 4px}
+}
+@media (max-width:420px){.days{gap:2px}}
+/* checkbox: 44x44 hit area around a 22px iOS-style box */
+.chk input{appearance:none;-webkit-appearance:none;position:relative;width:44px;height:44px;margin:0 -8px 0 -11px;flex:none;cursor:pointer;background:none;border:0}
+.chk input::before{content:"";position:absolute;left:11px;top:11px;width:22px;height:22px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--ios-label-3);background:var(--panel);transition:background-color .2s var(--ease)}
+.chk input:checked::before{background:var(--a);box-shadow:none}
+.chk input:checked::after{content:"";position:absolute;left:19px;top:15px;width:6px;height:11px;border:solid var(--a-ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.chk input:focus-visible{outline:none}
+.chk input:focus-visible::before{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
