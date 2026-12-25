@@ -14,7 +14,7 @@ All paths below are relative to the ApplyJet repo root. The rules live in **`pro
 folder in `APPLYJET_PROFILE`; loader `tools/profile.py`). This skill adds the research and the audit loop on top.
 
 ## Inputs (gather before writing)
-1. The job description, saved as text (role text only, no benefits or EEO blurb): `jobs/jd_<Company>_<Role>.txt` (`applyjet jd --role`; older jobs `jobs/jd_<Company>.txt`). Below, `<jd>` means that file.
+1. The job description, saved as text, the whole advert with every sentence (only menus, cookie text, similar jobs and apply-button text are left out; a digest gives a score that is far too high): `jobs/jd_<Company>_<Role>.txt` (`applyjet jd --role`; older jobs `jobs/jd_<Company>.txt`). Below, `<jd>` means that file.
 2. **The candidate's facts.** `profile/facts.md` (official titles, dates, true numbers, education, tools really used,
    "Proof I can use"), `profile/projects_certs.md` (projects, line library, certifications) and `profile/candidate.json`
    (name, contact line, file prefix, location and employer naming rules). The official record behind them is named in

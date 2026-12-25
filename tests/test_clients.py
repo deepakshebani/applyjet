@@ -1042,16 +1042,20 @@ class Tools(World):
     def test_only_the_clients_own_files_change(self):
         for cid, who in (("nora", NORA), ("omar", OMAR)):
             self.person(cid, who)
-        write(os.path.join(self.dir, "mail.json"), json.dumps([{"from": "Tidewell Analytics <jobs@tidewell.example.com>", "subject": "Your application for Email Marketing Specialist",
-              "date": "2026-12-22", "snippet": "We would like to invite you to an interview next week."}]))
+        mail = {"from": "Tidewell Analytics <jobs@tidewell.example.com>", "subject": "Your application for Email Marketing Specialist",
+                "date": "2026-12-22", "snippet": "We would like to invite you to an interview next week."}
+        write(os.path.join(self.dir, "mail.json"), json.dumps([mail]))
+        import gmail_scan
         write(os.path.join(self.dir, "rows.json"), json.dumps([{"company": "Hillgate Media", "title": "Digital Marketing Executive", "url": "https://jobs.example.com/h/1", "location": "Cork"}]))
         before = tree(self.dir)
-        lines = [("agent_log.py", "event", "client-worker", "warn", "a test"), ("gmail_scan.py", "--messages", os.path.join(self.dir, "mail.json"), "--apply"),
+        lines = [("agent_log.py", "event", "client-worker", "warn", "a test"), ("gmail_scan.py", "--messages", os.path.join(self.dir, "mail.json"), "--apply",
+                                                                                             "--is", f"{gmail_scan.key_of(mail)}=interview"),
                  ("dash_queue.py", "add", "requests", "x-1", '{"text": "a test"}'), ("find_jobs.py", "--import", os.path.join(self.dir, "rows.json"), "--offline"),
                  ("profile.py", "--json"), ("pick_projects.py", "jobs/jd_FernwaySoftware.txt")]
         done = [self.end(p) for p in [self.tool("tools/" + words[0], *words[1:], "--client", "omar", wait=False) for words in lines]]
         self.assertEqual([c for c, _ in done], [0] * 6, done)
-        self.assertEqual(changed(before, tree(self.dir)), [f"clients/omar/{x}" for x in ("data/agent_log.jsonl", "data/applications.json", "data/dashboard_queue.jsonl", "jobs/candidates.json")])
+        self.assertEqual(changed(before, tree(self.dir)), [f"clients/omar/{x}" for x in ("data/agent_log.jsonl", "data/applications.json", "data/dashboard_queue.jsonl", "data/mail_read.json",
+                                                                                                     "jobs/candidates.json")])
         self.assertEqual([self.apps(c)["tidewell-email-marketing-specialist"]["status"] for c in ("omar", "nora", "me")], ["interview", "applied", "applied"])
         self.assertIn("Omar Haddad", done[4][1])
         self.assertIn("Omar Bus Delay Tracker", done[5][1])

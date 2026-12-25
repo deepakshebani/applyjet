@@ -6,7 +6,7 @@ The hard limits in `AGENTS.md` section 6 apply in every runtime. No adapter, con
 
 ## Runs in the cloud
 
-Your profile, papers and lists are not in git, so a copy that a cloud service makes from GitHub (a Claude routine, Codex cloud, ChatGPT with the GitHub connector) starts without them. Two ways: run ApplyJet on your own computer, or use a **private** repository of your own. Change only this in its `.gitignore`: take out the lines `/profile/`, `/resumes/` and `/resumes_md/`, and put `!/data/applications.json`, `!/data/last_sync.json` and `!/data/scores.csv` directly under the line `/data/*`. All the rest stays out of git, clients above all. Never do that in a public repository or a public fork.
+Your profile, papers and lists are not in git, so a copy that a cloud service makes from GitHub (a Claude routine, Codex cloud, ChatGPT with the GitHub connector) starts without them. Two ways: run ApplyJet on your own computer, or use a **private** repository of your own. Change only this in its `.gitignore`: take out the lines `/profile/`, `/resumes/` and `/resumes_md/`, and put `!/data/applications.json`, `!/data/last_sync.json`, `!/data/mail_read.json` and `!/data/scores.csv` directly under the line `/data/*`. All the rest stays out of git, clients above all. Never do that in a public repository or a public fork.
 
 ## The kick-off prompt (same for every model)
 

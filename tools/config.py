@@ -127,17 +127,31 @@ SHORT_ADVERT = 350  # words: most adverts have 400 to 1,500, a digest that a mod
 
 
 def read_file(name):
-    """The text of a file that a person named, also one that > in the Windows PowerShell has written (UTF-16). A mistake in the name is one sentence,
-    not a page of Python."""
+    """The text of a file that a person named, also one that > in the Windows PowerShell has written (UTF-16) or an old editor (ANSI). A mistake in the
+    name is one sentence, not a page of Python."""
     try:
         with open(find(name), "rb") as f:
-            wide = f.read(2) in (b"\xff\xfe", b"\xfe\xff")
-        with open(find(name), encoding="utf-16" if wide else "utf-8-sig", errors="replace") as f:
-            return f.read()
+            return _letters(f.read()).replace("\r\n", "\n").replace("\r", "\n")
     except FileNotFoundError:
         raise ConfigError(f"There is no file {name}.") from None
     except OSError as e:
         raise ConfigError(f"Cannot read {name}: {e.strerror or e}") from None
+
+
+def _letters(raw):
+    """The bytes of a file as text. UTF-8 is tried first, because hardly any other text is UTF-8 by chance; only UTF-16 without its mark can be, and
+    that one is full of zero bytes. What is neither is the old Windows code (cp1252)."""
+    marked, zeros = raw[:2] in (b"\xff\xfe", b"\xfe\xff"), raw.count(0)
+    if marked:
+        return raw.decode("utf-16", "replace")
+    if zeros * 50 > len(raw):                                                    # the zero is the second byte of a letter, or the first
+        return raw.decode("utf-16-le" if raw[1::2].count(0) * 2 >= zeros else "utf-16-be", "replace")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("utf-8-sig", "replace")                                # one broken letter in a long list: all others are UTF-8 all the same
+        broken = text.count("\ufffd")
+        return text if sum(c > "\x7f" for c in text) > 2 * broken else raw.decode("cp1252", "replace")
 
 
 def read_rows(name):

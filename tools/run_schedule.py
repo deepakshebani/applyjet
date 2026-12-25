@@ -33,7 +33,7 @@ Times: the zone of the plan through zoneinfo. Without the tz database (Windows w
 still work, by their own rule: UTC+0 in winter, UTC+1 from the last Sunday of March to the last Sunday of October (01:00 UTC). Every
 other zone then counts in UTC, and tz() says so on stderr, decide() in local_time and doctor with FAIL.
 """
-import copy, datetime as dt, json, os, re, sys
+import copy, datetime as dt, json, os, re, sys, time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
@@ -156,6 +156,9 @@ def save_local(raw):
     if isinstance(docs.get("cloud_control"), dict):
         seen = docs.get("cloud") if isinstance(docs.get("cloud"), dict) else {}
         _write(control_path(), {**docs["cloud_control"], **{k: seen.get(k) or "" for k in SEEN}})
+    elif getattr(raw, "whole", False) and "cloud_control" not in docs and "schedule" in docs and ws.client() == ws.ME and os.path.exists(control_path()):
+        os.remove(control_path())                          # the whole list has no switches: those of an earlier run do not count any more. A list
+        #                                                    without the plan can be one document alone, and then nothing is known about them
     if isinstance(docs.get("connect_state"), dict):
         import connect
         connect.keep_state(docs["connect_state"])
@@ -432,7 +435,8 @@ def decide(d, sch=None, now=None):
 
 # ---------------------------------------------------------- cloud runner --
 def daily_hour(ctl):
-    """The hour (UTC) of the daily full run: 7 when it is not set, as on the dashboard. None = no daily run: it is -1 or not an hour of the day."""
+    """The hour (UTC) of the daily full run as it is saved: 7 when it is not set. None = no daily run: it is -1 or not an hour of the day. The first
+    time slot of the plan goes before it, see cloud_plan()."""
     h = (ctl or {}).get("daily_hour_utc")
     h = 7 if h is None else h
     h = int(h) if isinstance(h, (int, float)) and not isinstance(h, bool) and h == int(h) else None
@@ -450,7 +454,7 @@ def plan_hour(sch, now):
 
 
 RUN_HOURS = 3  # a run that said it began and never said it ended was stopped: after this time it does not count any more
-OWN_MINUTES = 45  # a start in the same folder is taken for the same run for so long: the next one by the clock comes after an hour
+OWN_MINUTES = 45  # a start in the same new folder is taken for the same run for so long: the next one by the clock comes after an hour
 
 
 def own_starts(add=None):
@@ -468,10 +472,24 @@ def own_starts(add=None):
     return seen
 
 
+def new_folder():
+    """Was this folder cloned in the last RUN_HOURS? Each start in the cloud gets a fresh clone, so all start marks in it are its own. On a computer
+    that stays, every start works in the same old folder. .git/description is written by the clone and by nothing else. A folder without its own .git
+    (a copy, a worktree) counts as old."""
+    for name in ("description", "HEAD"):
+        try:
+            return time.time() - os.path.getmtime(os.path.join(ROOT, ".git", name)) < RUN_HOURS * 3600
+        except OSError:
+            pass
+    return False
+
+
 def own_now(now, run=None):
     """The times that are this run itself. So a run that saves the lists a second time does not stop because "another run" is at work. run: the
-    time that it names (--run). Without one a start in this folder counts for OWN_MINUTES: on a computer that stays, the next start comes to the
-    same folder, and after a run that was killed nobody may take its place for ever."""
+    time that it names (--run). Without one a start in this folder counts for OWN_MINUTES, and only in a new folder: on a computer that stays, the
+    next start comes to the same folder, 35 minutes after one that came late, and two runs would work at once."""
+    if not new_folder():
+        return [run] if run else []
     lately = lambda t: (at := db.moment(t)) and abs(now - (at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc))) < dt.timedelta(minutes=OWN_MINUTES)  # noqa: E731
     return [t for t in own_starts() if lately(t)] + ([run] if run else [])
 
@@ -483,7 +501,7 @@ def cloud_plan(ctl, now=None, last_full=None, sch=None, own=()):
        itself (own: the times of own_now()): "go on".
     1. run_now wins over everything else: do its mode ("full" or "requests") now, then set run_now back to null.
     2. The daily full run: the first start at or after the first time slot of the plan (sch), once a day (in UTC, like the hour), not while
-       paused. Without sch or without a slot the hour is daily_hour_utc, which the dashboard saves with the plan: not set = 7.
+       paused. Only without a slot the hour is daily_hour_utc, which the dashboard saves with the plan: not set = 7.
        -1 (the plan is off) or a wrong value = NO daily run.
     3. Else the waiting requests, when it is time to look: check_every 1 = every hour, 2 = every even hour,
        0 = only together with the daily run, without one at the first start of the day. Paused = only what the candidate asks for.
@@ -497,7 +515,7 @@ def cloud_plan(ctl, now=None, last_full=None, sch=None, own=()):
     today = utc.date().isoformat()                         # far from Europe the local day changes while the UTC day goes on
     last = str(last_full or ctl.get("last_full_run") or "")[:10]
     sch, hour, ask = sch or {}, daily_hour(ctl), ctl.get("run_now")
-    if hour is not None and sch and ctl.get("daily_hour_utc") is not None:
+    if hour is not None and sch:                          # also when nobody has saved an hour: outside its slots a run does no job work
         first = plan_hour(sch, now)
         hour = None if not sch.get("enabled", True) else hour if first is None else first
     until = _pause_end(sch.get("pause_until"), now.tzinfo)

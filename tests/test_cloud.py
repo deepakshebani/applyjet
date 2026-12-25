@@ -5,7 +5,7 @@
 Such a start has a fresh copy of the repo and no memory. All it knows are text files that an agent saved. So a file that is cut off, empty or
 of another list must stop it: else a pause on the phone does not count, and jobs that were rejected long ago are open again.
 """
-import copy, datetime as dt, json, os, shutil, subprocess, sys, unittest
+import copy, datetime as dt, json, os, shutil, subprocess, sys, time, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fakes import APPS, C, Case, at, load  # noqa: E402
@@ -31,11 +31,18 @@ def save(name, text):
 
 class Start(Case):
     """What a start does, and the writes that the tool makes ready for it."""
+    real_new_folder = staticmethod(RS.new_folder)
 
     def setUp(self):
         super().setUp()
         self.env(APPLYJET_NOW="2026-12-20T10:00:00Z")
         self.doc = {"schedule": (PLAN, 4), "cloud_control": (CTL, 15), "cloud": (CLOUD, 909)}
+        self.new_folder(True)
+
+    def new_folder(self, yes):
+        """A start in the cloud works in a folder that was cloned a minute ago, one on a computer that stays in an old one."""
+        old, RS.new_folder = RS.new_folder, lambda: yes
+        self.addCleanup(setattr, RS, "new_folder", old)
 
     def change(self, id, **fields):
         self.doc[id] = {**self.doc[id][0], **fields}, self.doc[id][1]
@@ -103,7 +110,7 @@ class Start(Case):
 
     def test_a_run_that_looks_again(self):
         """After its first write a run saves all lists, and running_since is its own. It goes on, whatever its plan says. Every other start stops.
-        With --run at any time, without it for 45 minutes in the same folder: on a computer that stays, the next start by the clock comes there too."""
+        With --run at any time, without it for 45 minutes in the same new folder."""
         self.change("cloud_control", run_now={"mode": "full", "requested_at": "2026-12-20T09:40:00Z"})
         _, words, first = self.start()
         self.take(first["writes"]["before"])
@@ -119,7 +126,8 @@ class Start(Case):
             self.assertEqual(d["mail_from"], first["mail_from"])
             self.assertNotIn("Only when you are this run yourself", words)
         os.environ["APPLYJET_NOW"] = "2026-12-20T10:02:00Z"
-        self.assertIn("go on with the work", self.run_tool(applyjet.main, "schedule", "--start-run")[1])
+        words = self.run_tool(applyjet.main, "schedule", "--start-run")[1]         # only a run that is at work asks this
+        self.assertEqual(("THIS START" in words, "SHOULD RUN NOW: yes" in words), (False, True), words)
         self.assertIn("A cloud start now does: go on", "\n".join(RS.brief_lines({})))
         os.environ["APPLYJET_NOW"] = "2026-12-20T11:00:00Z"
         for run in ((), ("--run", "2026-12-20T09:00:00Z")):                        # the next start in the same folder, and a run that is over
@@ -133,6 +141,76 @@ class Start(Case):
         os.environ["APPLYJET_NOW"] = "2026-12-20T11:00:00Z"
         _, words, d = self.start()                                                 # another computer
         self.assertEqual((d["cloud"]["do"], "stops now and writes nothing" in words, "--run" in words), ("nothing", True, False))
+
+    def test_the_next_start_on_a_computer_that_stays(self):
+        """One start came late, at 9:25. The one of 10:00 works in the same folder and must not take itself for that run: two would work at once."""
+        self.new_folder(False)
+        os.environ["APPLYJET_NOW"] = "2026-12-20T09:25:00Z"
+        _, words, first = self.start()
+        self.take(first["writes"]["before"])
+        self.assertIn("run this command later only with --run 2026-12-20T09:25:00Z", words)
+        for now in ("2026-12-20T09:26:00Z", "2026-12-20T10:00:00Z"):
+            os.environ["APPLYJET_NOW"] = now
+            _, words, d = self.start(again=True)
+            self.assertEqual((d["cloud"]["do"], d["writes"]), ("nothing", {"before": [], "idle": []}), now)
+            self.assertIn("Only when you are this run yourself, and sent that first write in this session: run this command again with --run 2026-12-20T09:25:00Z", words)
+            self.assertEqual(self.start(run=("--run", "2026-12-20T09:25:00Z"), again=True)[2]["cloud"]["do"], "go on", now)
+
+    def test_the_plan_in_the_middle_of_a_run(self):
+        """apply-assistant.md asks for the mode with plain `schedule`. That is no start by the clock: nothing tells the run to stop."""
+        self.take(self.start()[2]["writes"]["before"])
+        self.start(again=True)
+        for new in (True, False):
+            self.new_folder(new)
+            for now in ("2026-12-20T10:03:00Z", "2026-12-20T10:20:00Z", "2026-12-20T11:00:00Z"):
+                os.environ["APPLYJET_NOW"] = now
+                code, words = self.run_tool(applyjet.main, "schedule")
+                self.assertEqual((code, "THIS START" in words, "prepare mode" in words, "SHOULD RUN NOW: yes" in words), (0, False, True, True), words)
+        self.assertNotIn("cloud", json.loads(self.run_tool(applyjet.main, "schedule", "--json")[1]))
+
+    def test_a_folder_is_new_for_three_hours_after_the_clone(self):
+        real, was = type(self).real_new_folder, RS.ROOT
+        self.addCleanup(setattr, RS, "ROOT", was)
+        RS.ROOT = at("clone")
+        self.assertFalse(real())                                                   # no .git: a copy
+        os.makedirs(at("clone", ".git"), exist_ok=True)
+        self.addCleanup(shutil.rmtree, at("clone"))
+        for name, hours, new in (("HEAD", 1, True), ("HEAD", 4, False), ("description", 1, True), ("description", 4, False)):
+            save(f"clone/.git/{name}", "x")
+            if name == "description":
+                save("clone/.git/HEAD", "x")                                       # a commit or a pull writes this one again
+            os.utime(at("clone", ".git", name), (time.time() - hours * 3600,) * 2)
+            self.assertIs(real(), new, (name, hours))
+        shutil.rmtree(at("clone", ".git"))
+        save("clone/.git", "gitdir: elsewhere")                                    # a worktree
+        self.assertFalse(real())
+
+    def test_the_hour_that_nobody_has_set(self):
+        """The first full hour of the time slot, as with a saved hour: outside of it the daily run would do no job work."""
+        self.change("schedule", slots=[{"start": "14:30", "end": "20:00"}])
+        self.doc["cloud_control"] = {k: v for k, v in CTL.items() if k != "daily_hour_utc"}, 15
+        for hour, do in (("08", "requests"), ("14", "requests"), ("15", "full")):
+            os.environ["APPLYJET_NOW"] = f"2026-12-20T{hour}:00:10Z"
+            _, words, d = self.start()
+            self.assertEqual((d["cloud"]["do"], d["cloud"]["daily"]), (do, "15:00 UTC"), hour)
+        self.assertTrue(d["should_run_now"])
+        self.change("schedule", slots=[])
+        self.assertEqual(self.start()[2]["cloud"]["daily"], "07:00 UTC")           # no time slot either
+
+    def test_old_switches_on_a_computer_that_stays(self):
+        """The whole list has no switches any more: a pause from an earlier list does not count."""
+        self.change("cloud_control", paused=True)
+        self.assertTrue(self.start()[2]["cloud"]["paused"])
+        gone = self.doc.pop("cloud_control")
+        for one in ({"id": "schedule", "data": PLAN}, {"id": "cloud", "data": CLOUD, "version": 3}, [{"id": "cloud", "data": CLOUD}]):
+            _, words, _ = self.start(text=json.dumps(one))                         # one document is not the list
+            self.assertTrue(os.path.exists(at("cloud_control.json")), one)
+        self.assertIn("only the waiting requests: paused", words)
+        _, words, d = self.start()
+        self.assertEqual((d["cloud"]["paused"], d["cloud"]["do"], os.path.exists(at("cloud_control.json"))), (False, "full", False))
+        self.assertIn("NOTE: this list has no settings/cloud_control", words)
+        self.doc["cloud_control"] = gone
+        self.assertTrue(self.start()[2]["cloud"]["paused"])
 
     def test_the_hour_follows_the_clocks(self):
         """The page saves the UTC hour only together with the plan. After the clocks change it is an hour too early or too late."""
@@ -154,14 +232,22 @@ class Start(Case):
     def test_the_page_finds_the_same_hour(self):
         """The hour of the daily run in UTC: the page saves it, the tool works it out again. Not every zone is whole hours away from UTC."""
         zones = ["Europe/Dublin", "Asia/Kolkata", "Asia/Kathmandu", "Australia/Adelaide", "America/St_Johns", "America/New_York", "Pacific/Auckland"]
-        days, hours = ["2026-01-15", "2026-07-01"], ["08:00", "09:00", "14:00"]
-        with open(os.path.join(C.ROOT, "web", "src", "js", "14_cloud.js"), encoding="utf-8") as f:
-            js = "\n".join(x for x in f.read().splitlines() if x.startswith(("const dubHour=", "const dubMin=", "const dubDate=", "function dubHourUTC")))
-        code = f"let zone;const appTZ=()=>zone;{js}\nconst out=[];for(zone of {json.dumps(zones)})for(const d of {json.dumps(days)})for(const h of {json.dumps(hours)})out.push(dubHourUTC(h,d));console.log(JSON.stringify(out))"
+        days, times = ["2026-01-15", "2026-07-01"], [f"{h:02d}:{m}" for h in range(24) for m in ("00", "30")]
+        js = []
+        for name, wanted in (("14_cloud.js", ("const dubHour=", "const dubMin=", "const dubDate=", "function dubHourUTC")),
+                             ("70_schedule.js", ("const mins=", "const hhmm=", "const starts=", "function daily("))):
+            with open(os.path.join(C.ROOT, "web", "src", "js", name), encoding="utf-8") as f:
+                js += [x for x in f.read().splitlines() if x.startswith(wanted)]
+        self.assertEqual(len(js), 8)
+        code = "\n".join(["let zone,day;const appTZ=()=>zone,upcoming=()=>[{date:day}];", *js, f"const out=[];for(zone of {json.dumps(zones)})for(day of {json.dumps(days)})"
+                          f"for(const start of {json.dumps(times)})out.push(daily({{enabled:true,slots:[{{start,end:'23:59'}}]}}));console.log(JSON.stringify(out))"])
         page = json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=60, check=True).stdout)
-        tool = [RS.plan_hour({"slots": [{"start": h, "end": "23:00"}]}, dt.datetime.fromisoformat(f"{d}T12:00").replace(tzinfo=RS.tz(z))) for z in zones for d in days for h in hours]
-        self.assertEqual(page, tool)
-        self.assertEqual(page[6:9], [2, 3, 8])                                     # 08:00, 09:00 and 14:00 in India
+        plans = [({"slots": [{"start": t, "end": "23:59"}]}, dt.datetime.fromisoformat(f"{d}T12:00").replace(tzinfo=RS.tz(z))) for z in zones for d in days for t in times]
+        self.assertEqual(page, [RS.plan_hour(*p) for p in plans])
+        for ctl in ({}, {"daily_hour_utc": 5}):                                    # also when nobody has saved an hour
+            self.assertEqual([f"{h:02d}:00 UTC" for h in page], [RS.cloud_plan(ctl, now, sch=sch)["daily"] for sch, now in plans])
+        india = page[2 * len(times):]
+        self.assertEqual([india[times.index(t)] for t in ("08:00", "09:00", "14:00", "14:30")], [2, 3, 8, 9])
 
     def test_paused_until_a_day(self):
         """The same as the button Pause, as the page says: no daily run, only what the candidate asks for."""
@@ -250,7 +336,7 @@ class Start(Case):
         """A list without a document says that it is not there. Then the standard counts, and the tool says so."""
         self.doc = {"cloud": ({"last_check": "2026-12-19T22:00:00Z"}, 3)}
         code, words, d = self.start()
-        self.assertEqual((code, d["cloud"]["do"], d["cloud"]["daily"]), (0, "full", "07:00 UTC"))
+        self.assertEqual((code, d["cloud"]["do"], d["cloud"]["daily"]), (0, "full", "08:00 UTC"))  # the plan that counts without one begins at 08:00
         self.assertIn("NOTE: this list has no settings/schedule", words)
         self.assertIn("NOTE: this list has no settings/cloud_control", words)
         for empty in ('{"docs":[],"nextCursor":"","slug":"x"}', '{"count":0,"nextCursor":""}', "[]"):
@@ -445,6 +531,11 @@ class Mail(Case):
             sys.argv = old
         return code, json.loads(words) if code == 0 else words, self.err
 
+    def say(self, *mails):
+        """A reader who agrees with each suggestion."""
+        rows = self.scan(list(mails))[1]
+        self.assertEqual(self.scan(list(mails), "--apply", *(x for r in rows for x in ("--is", f"{r['key']}={r['label']}")))[0], 0)
+
     def test_every_answer_of_the_tool(self):
         thread = lambda *m: {"id": "t", "messageCount": len(m), "messages": list(m)}  # noqa: E731
         many = {"resultCountEstimate": 2, "threads": [thread(self.ASK), thread(self.NO)], "nextPageToken": "x"}
@@ -458,7 +549,8 @@ class Mail(Case):
             code, rows, said = self.scan(text)
             self.assertEqual((code, [(r["application"], r["label"]) for r in rows]),
                              (0, [("acme-sales-manager", "interview"), ("brightco-account-executive", "rejection")]), str(text)[:90])
-            self.assertIn("2 messages read, 2 about applications, 2 of a job in the tracker.", said)
+            self.assertIn("2 messages read, 2 about applications, 2 of a job in the tracker, 0 read by you already.", said)
+            self.assertIn("READ YOURSELF: 2 messages", said)
             self.assertFalse(any("color" in r["snippet"] for r in rows))
 
     def test_an_empty_message_does_not_stop_the_others(self):
@@ -474,15 +566,100 @@ class Mail(Case):
         short = {"id": "m7", "threadId": "t7", "date": "2026-12-19T10:00:00Z", "sender": "no-reply@brightco.example", "labelIds": ["INBOX"],
                  "subject": "Thank you for applying to Bright & Co", "snippet": "Dear Nora, thank you for submitting your application. We read it with pleasure, and also your"}
         code, rows, said = self.scan({"threads": [{"id": "t7", "messageCount": 1, "messages": [short]}]})
-        self.assertEqual((code, [r["label"] for r in rows]), (0, ["acknowledgement"]))
+        self.assertEqual((code, [r["label"] for r in rows]), (0, ["unclear"]))
         self.assertIn("READ WHOLE", said)
         self.assertIn("t7 | no-reply@brightco.example", said)
         code, rows, said = self.scan([{**short, "plaintextBody": short["snippet"] + " letter, but we will not be moving forward with your candidacy."}])
         self.assertEqual((code, [(r["application"], r["label"]) for r in rows]), (0, [("brightco-account-executive", "rejection")]))
         self.assertNotIn("READ WHOLE", said)
-        for other in ({**short, "sender": "jobs-noreply@linkedin.com"}, {**short, "subject": "Peanut butter fudge", "snippet": "Three recipes for you"},
-                      {**short, "snippet": "Unfortunately we have decided not to move forward"}):
+        for other in ({**short, "sender": "jobs-noreply@linkedin.com"}, {**short, "subject": "Peanut butter fudge", "snippet": "Three recipes for you"}):
             self.assertNotIn("READ WHOLE", self.scan([other])[2], other)
+        both = self.scan([short, {**short, "plaintextBody": "It went to somebody else."}])[2]        # the search and the whole mail in one file
+        self.assertEqual(("1 message read" in both, "READ WHOLE" in both, "went to somebody else" in both), (True, False, True), both)
+
+    def test_the_reader_says_what_a_mail_is(self):
+        """It is shown with a key and its text, nothing is written for it, and the same command takes what the reader says."""
+        vote = {"id": "m8", "date": "2026-12-19T11:00:00Z", "sender": "Colm <colm@acme.example>", "subject": "Last night", "labelIds": ["INBOX"],
+                "plaintextBody": "The committee met last night and the vote went to a person who has done it before."}
+        code, rows, said = self.scan([vote], "--apply")
+        self.assertEqual((code, [(r["label"], r["application"]) for r in rows]), (0, [("unclear", "acme-sales-manager")]))
+        self.assertIn("READ YOURSELF: 1 message", said)
+        self.assertNotIn("email_date", load(at("applications.json"))["acme-sales-manager"])
+        key = rows[0]["key"]
+        self.assertIn(f"{key} | 2026-12-19T11:00", said)
+        self.assertIn("job: acme-sales-manager = Acme Ltd, Sales Manager (applied)", said)
+        self.assertIn("> The committee met last night and the vote went to a person who has done it before.", said)
+        self.assertFalse(os.path.exists(at("mail_read.json")))
+        for word, why in ((f"{key}=maybe", "write <key>="), ("abcdef=rejection", "no message in this file has the key"), (f"{key}=rejection:nojob", "the tracker has no job nojob")):
+            code, words, _ = self.scan([vote], "--apply", "--is", word)
+            self.assertEqual((code, why in words), (1, True), words)
+        code, rows, said = self.scan([vote], "--apply", "--is", f"{key}=rejection")
+        self.assertEqual((code, load(at("applications.json"))["acme-sales-manager"]["status"]), (0, "rejected"))
+        self.assertNotIn("READ YOURSELF", said)
+        for again in ((), ("--apply",)):                                           # the next run reads the same days again
+            code, rows, said = self.scan([vote], *again)
+            self.assertEqual((code, "READ YOURSELF" in said, "1 read by you already" in said, "LEFT OUT" in said), (0, False, True, False), said)
+        self.assertEqual(load(at("mail_read.json")), {key: "2026-12-19"})
+        short = {**vote, "plaintextBody": "", "snippet": "The committee met last night and", "threadId": "t8"}
+        self.assertNotIn("READ WHOLE", self.scan([short])[2])                      # the same mail, as the search gives it the next day
+        for other in ({**short, "date": "2026-12-19T11:30:00Z"}, {**short, "sender": "Colm <colm@brightco.example>"}):
+            said = self.scan([other])[2]                                           # the end of it is not in the file: first get all of it
+            self.assertEqual(("READ WHOLE" in said, "READ YOURSELF" in said), (True, False), said)
+
+    def test_the_same_days_again(self):
+        """One mail is an answer for one job, also when it is read again and only the other job at that company still waits."""
+        d = load(at("applications.json"))
+        d["acme-buyer"] = {**d["acme-sales-manager"], "role": "Buyer"}
+        save("applications.json", json.dumps(d))
+        no = {**self.NO, "sender": "Acme <no-reply@acme.example>", "subject": "Your application to Acme", "date": "2026-12-19T10:00:00Z"}
+        code, rows, said = self.scan([no], "--apply")
+        self.assertEqual((code, rows[0]["application"], "job: ? one of these: acme-" in said), (0, None, True), said)
+        key = rows[0]["key"]
+        code, words, _ = self.scan([no], "--apply", "--is", f"{key}=rejection")     # which one?
+        self.assertEqual((code, "the job of this mail is not known, so nothing was written" in words, load(at("applications.json"))), (1, True, d), words)
+        self.assertEqual(self.scan([no], "--apply", "--is", f"{key}=rejection:acme-buyer")[0], 0)
+        d = load(at("applications.json"))
+        self.assertEqual([d[i]["status"] for i in ("acme-buyer", "acme-sales-manager")], ["rejected", "applied"])
+        for _ in range(2):
+            self.assertNotIn("READ YOURSELF", self.scan([no], "--apply")[2])
+        self.assertEqual(load(at("applications.json")), d)
+        save("mail_read.json", '{"<<<<<<< HEAD')                                   # two versions of the file in one: the mail is shown once more, and changes nothing by itself
+        self.assertIn("READ YOURSELF", self.scan([no], "--apply")[2])
+        self.assertEqual(load(at("applications.json")), d)
+
+    def test_a_whole_mail_that_is_older_than_the_one_on_file(self):
+        """The run asks for the rest of a mail, and has meanwhile noted a newer one."""
+        begun = {**self.NO, "date": "2026-12-17T10:00:00Z", "sender": "Acme <no-reply@acme.example>", "htmlBody": "", "snippet": "Dear Nora, thank you for the time you took to", "threadId": "t5", "subject": "Your application to Acme"}
+        survey = {**self.ASK, "date": "2026-12-18T10:00:00Z", "subject": "Survey - your application to Acme", "plaintextBody": "We have received your application and would love your feedback."}
+        code, rows, said = self.scan([begun, survey], "--apply")
+        self.assertIn("t5 | Acme", said)
+        key = {r["subject"][:6]: r["key"] for r in rows}
+        self.scan([begun, survey], "--apply", "--is", f"{key['Survey']}=acknowledgement")
+        whole = {**begun, "plaintextBody": "Dear Nora, thank you for the time you took to apply. We will not be moving forward."}
+        code, rows, said = self.scan([whole], "--apply")
+        self.assertEqual((rows[0]["key"], "READ YOURSELF: 1 message" in said), (key["Your a"], True), said)
+        self.scan([whole], "--apply", "--is", f"{key['Your a']}=rejection")
+        d = load(at("applications.json"))["acme-sales-manager"]
+        self.assertEqual((d["status"], d["email_date"]), ("rejected", "2026-12-18"))
+
+    def test_nothing_disappears_unseen(self):
+        """A mail that does not look like an answer stands in a list with its key, and the reader can take it from there. Many mails come in parts."""
+        shop = {"id": "m6", "date": "2026-12-19T12:00:00Z", "sender": "Acme <update@acme.example>", "subject": "Hello again", "plaintextBody": "Nora, it was close.", "labelIds": ["INBOX"]}
+        code, rows, said = self.scan([shop, self.ASK])
+        key = next(ln.split()[0] for ln in said.splitlines() if ln.startswith("  ") and "Hello again" in ln)
+        self.assertEqual((code, len(rows)), (0, 2 if "looks like: unclear" in said else 1))
+        self.assertEqual(self.scan([shop], "--apply", "--is", f"{key}=rejection:acme-sales-manager")[0], 0)
+        self.assertEqual(load(at("applications.json"))["acme-sales-manager"]["status"], "rejected")
+        code, rows, said = self.scan([{**shop, "sender": "Shoes <jobalerts@shoes.example>"}])
+        self.assertEqual((rows, "LEFT OUT: 1 message" in said, "Hello again\n" in said), ([], True, True), said)
+        said = self.scan([{**shop, "sender": "Acme <no-reply@acme.example>", "plaintextBody": "Your parcel is on its way."}])[2]
+        self.assertIn("Hello again | a company in the tracker: acme-sales-manager", said)
+        many = [{**self.ASK, "id": f"n{n}", "date": f"2026-12-19T09:{n:02d}:00Z"} for n in range(gmail_scan.SHOWN + 3)]
+        code, rows, said = self.scan(many)
+        self.assertEqual((len(rows), said.count("looks like: "), "and 3 more" in said), (gmail_scan.SHOWN + 3, gmail_scan.SHOWN, True))
+        keys = ",".join(r["key"] for r in rows[:gmail_scan.SHOWN])
+        self.scan(many, "--apply", "--is", f"{keys}=acknowledgement")
+        self.assertIn("READ YOURSELF: 3 messages", self.scan(many, "--apply")[2])
 
     def test_there_is_a_next_page(self):
         page = lambda m, **more: {"threads": [{"id": "t", "messages": [m]}], **more}  # noqa: E731
@@ -504,27 +681,28 @@ class Mail(Case):
             self.assertEqual((code, why in words), (1, True), (text, words))
 
     def test_the_replies_go_into_the_tracker(self):
-        code, rows, _ = self.scan([self.ASK, self.NO], "--apply")
+        self.say(self.ASK, self.NO)
         d = load(at("applications.json"))
-        self.assertEqual((code, d["acme-sales-manager"]["status"], d["cedar-sdr"]), (0, "interview", APPS["cedar-sdr"]))
+        self.assertEqual((d["acme-sales-manager"]["status"], d["cedar-sdr"]), ("interview", APPS["cedar-sdr"]))
         self.assertEqual(d["brightco-account-executive"]["email_tone"], "negative")
         again = copy.deepcopy(d)
         self.scan([self.ASK, self.NO], "--apply")
         self.assertEqual(load(at("applications.json")), again)
 
     def test_a_status_put_right_by_hand_stays(self):
-        """Every run reads the last days again. The candidate knew better than the words of the mail: the same mail does not win a second time."""
+        """The candidate knew better than the words of the mail: the same mail does not win a second time, also when somebody says it again."""
         acme = {**self.NO, "sender": "jobs@acme.example", "subject": "Your application at Acme Ltd"}
         sent = {**acme, "date": "2026-12-18T08:00:00Z", "htmlBody": "Thank you for applying. We have received your application."}
         no = {**acme, "date": "2026-12-18T16:00:00Z"}
-        self.scan([no, sent], "--apply")                                           # the mail tool gives the newest first: it is the one that counts
+        self.say(no, sent)                                                         # the mail tool gives the newest first: it is the one that counts
         d = load(at("applications.json"))
         self.assertEqual((d["acme-sales-manager"]["status"], d["acme-sales-manager"]["email_tone"]), ("rejected", "negative"))
         d["acme-sales-manager"]["status"] = "interview"
         save("applications.json", json.dumps(d))
         self.scan([no, sent], "--apply")
+        self.say(no, sent)
         self.assertEqual(load(at("applications.json")), d)
-        self.scan([{**acme, "date": "Sat, 19 Dec 2026 07:00:00 +0100"}, no, sent], "--apply")     # a new one counts
+        self.say({**acme, "date": "Sat, 19 Dec 2026 07:00:00 +0100"}, no, sent)    # a new one counts
         self.assertEqual(load(at("applications.json"))["acme-sales-manager"]["status"], "rejected")
 
 

@@ -58,7 +58,7 @@ Rank: `targets.priority_employers` first, then the profile's priority roles.
 
 ## 4. Read the JD
 
-`python tools/applyjet.py jd "<url>"` [`tools/jd_fetch.py`] saves `jobs/jd_<Company>_<Role>.txt`. Keep the posting itself (title, about the role, responsibilities, requirements, benefits); drop menus, cookie text and apply-button text. Fill in the prompt `jd_analysis` and save it as `jobs/jd_<Company>_<Role>.json`: must-haves, years, languages, location, salary, apply route (Workday, Greenhouse, Ashby, Lever, LinkedIn Easy Apply, email) and any sign-in, plus 25 keywords (`python tools/keyword_score.py extract jobs/jd_<Company>_<Role>.txt` gives a starting list).
+`python tools/applyjet.py jd "<url>"` [`tools/jd_fetch.py`] saves `jobs/jd_<Company>_<Role>.txt`. Keep the posting itself (title, about the role, responsibilities, requirements, benefits); drop menus, cookie text and apply-button text. A line `LEFT OUT` names what the tool dropped itself; `--take` brings a part of it back. Fill in the prompt `jd_analysis` and save it as `jobs/jd_<Company>_<Role>.json`: must-haves, years, languages, location, salary, apply route (Workday, Greenhouse, Ashby, Lever, LinkedIn Easy Apply, email) and any sign-in, plus 25 keywords (`python tools/keyword_score.py extract jobs/jd_<Company>_<Role>.txt` gives a starting list).
 
 ## 5. Evaluate
 
@@ -142,7 +142,7 @@ After submitting: `log` with status `applied`, which sets the date and the follo
 
 ## 15. Monitor Gmail
 
-A read-only Gmail connector, or `python tools/gmail_scan.py --days 3` (IMAP, needs an app password) when there is no connector. `python tools/applyjet.py gmail --apply` sets the status (`interview`, `rejected`, `offer`) and `email_summary`, `email_tone`, `email_date`, `email_url` in the tracker. Notify the candidate only for interviews, offers, assessments or anything needing action. Never relay one-time codes.
+A read-only Gmail connector, or `python tools/gmail_scan.py --days 3` (IMAP, needs an app password) when there is no connector. `python tools/applyjet.py gmail --apply` shows each new mail about an application with a key and its text. Read it and say what it is: `--is <key>=<what it says>`. Only that sets the status (`interview`, `rejected`, `offer`) and `email_summary`, `email_tone`, `email_date`, `email_url` in the tracker. Notify the candidate only for interviews, offers, assessments or anything needing action. Never relay one-time codes.
 
 ## 16. Follow-up and outreach
 

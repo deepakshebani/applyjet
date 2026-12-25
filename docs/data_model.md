@@ -74,7 +74,7 @@ With many jobs, `close` and `skip` come first, then the job nearest to a submit,
 | Fields | Written by | Good to know |
 |---|---|---|
 | `open_check`, `open_checked`, `open_reason`; `letter` | `open-check --id`, `log <id> open`; `letter --id` | |
-| `jd_file` | `jd --id` | `jobs/jd_<Company>_<Role>.txt`. An empty `location` is filled from the text, and `way`, `remote_in` and `marks` are noted again |
+| `jd_file` | `jd --id` | `jobs/jd_<Company>_<Role>.txt`, with `_2` or `_3` behind it when another job has that file. An empty `location` is filled from the text, and `way`, `remote_in` and `marks` are noted again |
 | `eval_score`, `eval_verdict`, `fit` | `log <id> evaluated --score 4.2` | `fit` is the score x 20 |
 | `eval_file`, `eval_reason`, `keywords`, `letter_needed` | `set <id> field=value` | `eval_reason` is the candidate's reason for a job of 3.5 to 3.9. `keywords` are the 25 words of the job ad, with commas |
 | `resume_md`, `resume_code`, `resume` | `build --id`, `gates --id` | the text, the short company code, the Word file. A new build clears `gates_passed` |
@@ -85,7 +85,7 @@ With many jobs, `close` and `skip` come first, then the job nearest to a submit,
 | `way`, `remote_in`, `marks` | the search, and again when the job ad is read | what `tools/world.py` says: `onsite`, `hybrid`, `remote` or empty (not said); where remote work is open, such as `EMEA`; short texts such as `needs a sponsor in Germany`. For showing, filtering and counting only: every check reads `location` and the job ad again |
 | `country` | the database, never typed | worked out from `location`: `DE`, an area such as `EMEA` when only that is said, or empty. `python tools/db.py list applications --where country=DE` filters by it |
 | `followed_up` | `log <id> followup` | one follow-up for each application |
-| `email_summary`, `email_tone`, `email_date`, `email_url` | `gmail --apply`, `tracker.py email` | the newest email of the employer. `positive`: offer, interview, test. `negative`: rejection. `neutral`: receipt, a question. An older email never replaces a newer one |
+| `email_summary`, `email_tone`, `email_date`, `email_url` | `gmail --apply --is ...`, `tracker.py email` | the newest email of the employer. `positive`: offer, interview, test. `negative`: rejection. `neutral`: receipt, a question. An older email never replaces a newer one |
 | `notes` | everybody | tools add ` \| <date>: <note>` at the end |
 | contact, interview, offer, `activity`, `resume_id`, `contact_id` | the dashboard | |
 
@@ -170,6 +170,7 @@ On the command line a name of a place has a comma in it, so places are split at 
 | Path | What | In git |
 |---|---|---|
 | `data/last_sync.json` | what the dashboard had at the last exchange, as codes, for a run that starts without the database ([database.md](database.md), part "The dashboard"). Only the tools write it | no |
+| `data/mail_read.json` | which mails were read and answered with `gmail --is`: a key for each (no name, no text) and its day, for 90 days. Only the tool writes it | yes, a client's never |
 | `jobs/candidates.json` | what `find` found, and what you give to `find --import` (`data/schema/candidates.schema.json`) | no |
 | `inbox.json` | messages for `gmail --messages` (`data/schema/messages.schema.json`, example `tests/fixtures/inbox.json`) | no |
 | `data/confirmations/` | pictures of the form filler: `_form` filled in, `_blocked` a wall, `_unconfirmed` no clear answer | no |

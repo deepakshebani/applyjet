@@ -329,6 +329,9 @@ def test_gmail():
     check("gmail: rejection matched", labels.get("oc") == "rejection", labels)
     check("gmail: one-time code hidden", all("482913" not in r["snippet"] for r in rows))
     gmail_scan.apply_rows(rows, apps)
+    check("gmail --apply: what the rules think writes nothing", all(set(a) == {"company", "role", "status", "date"} and a["status"] == "applied" for a in apps.values()), apps)
+    rows = gmail_scan.process(msgs, apps, {r["key"]: (r["label"], None) for r in rows})
+    gmail_scan.apply_rows(rows, apps)
     check("gmail --apply: interview status and positive tone", apps["ex"]["status"] == "interview" and apps["ex"]["email_tone"] == "positive", apps["ex"])
     check("gmail --apply: RFC 2822 date -> YYYY-MM-DD", apps["ex"]["email_date"] == "2026-12-14", apps["ex"].get("email_date"))
     check("gmail --apply: rejected and negative", apps["oc"]["status"] == "rejected" and apps["oc"]["email_tone"] == "negative", apps["oc"])
@@ -389,6 +392,86 @@ def test_gmail():
     check("gmail: the same title twice, and both wait: no guess", which("C++ Developer at Acme") is None)
     two["s"]["status"] = "rejected"
     check("gmail: the same title twice, and one waits: this one", which("C++ Developer at Acme") == "p")
+    # other words for the same things; what no rule knows is for a reader, and never a receipt
+    said = {"Thanks for applying for the team leader job. It has now been filled.": "rejection", "Please take this message as confirmation that your application has not been successful.": "rejection",
+            "We ended up giving it to a neighbour of ours.": "rejection", "The status of your application has been changed to: Not Selected.": "rejection",
+            "Thanks for applying! Instead of a first call we ask everyone to record a short video.": "assessment", "So the job's yours if you want it.": "offer",
+            "Your telephone round is scheduled for Tuesday at 3 pm.": "interview", "We would like to talk with you. Are you there on Thursday at 10?": "interview",
+            "Thanks for your application, we liked your samples. We have asked eight people for a short piece on tea.": "unclear",
+            "If the shop manager would like to talk with you, they will ring you. We have received your application.": "acknowledgement",
+            "We can give you a ring about the job, I want to talk to you.": "unclear", "Come and have a coffee the next time you are here. We have decided to go with another candidate for the role.": "rejection",
+            "We cannot make Monday work after all, can we move your interview to Friday at 9:30?": "interview"}
+    got = {t: gmail_scan.classify("Garden job", t) for t in said}
+    check("gmail: other words, and unclear when no rule knows them", got == said, {t: got[t] for t in said if got[t] != said[t]})
+    older = "Thanks for coming in. We have offered the job to one of the others.\n\nGemma\n\n-----Original Message-----\nFrom: Kim\nSent: Monday\n\nI look forward to the interview on Wednesday at 11."
+    got = [gmail_scan.classify("Re: Interview Wednesday - confirmed", older), gmail_scan.classify("Interview Wednesday - confirmed", "See you on Wednesday at 11.\n\nGemma\n\n> Unfortunately I cannot come on Tuesday.")]
+    check("gmail: the older mails below an answer, and its subject, say nothing about it", got == ["rejection", "interview"], got)
+    check("gmail: the end of a paragraph ends a sentence", gmail_scan.classify("Your application", gmail_scan.words_of("<p>We will not be able to reply to everybody</p><p>We have received your application</p>")) == "acknowledgement")
+    # nothing is written before somebody has read the mail: it is shown with a key, and the one who reads it says what it is
+    two = {"g": {"company": "Greenlane Tools", "role": "Shop Manager", "status": "applied", "date": "2026-12-01"}, "z": {"company": "Zoom", "role": "Account Executive", "status": "applied", "date": "2026-12-02"},
+           "s": {"company": "Smith & Co Ltd", "role": "Solutions Consultant (French)", "status": "applied", "date": "2026-12-02"}, "d": {"company": "Smith & Co Ltd", "role": "Solutions Consultant (German)", "status": "applied", "date": "2026-12-03"},
+           "n": {"company": "Next", "role": "Buyer - 4471823", "status": "applied", "date": "2026-12-03"}, "m": {"company": "Next", "role": "Sales Manager", "status": "applied", "date": "2026-12-03"}}
+    vote = dict(date="2026-12-15", sender="Colm <colm@greenlanetools.example>", subject="Last night", body="The committee met last night, and the vote went to a person who has done it before.")
+    parcel = dict(vote, sender="Greenlane Tools <no-reply@greenlanetools.example>", subject="Your parcel", body="Your parcel is on its way.")
+    rows = gmail_scan.process([vote, parcel], two)
+    check("gmail: words that no rule knows, from a person at a known company: unclear, and the parcel is left out", [(r["label"], r["application"]) for r in rows] == [("unclear", "g")], rows)
+    check("gmail: it is shown to the reader, and not again when it was read", ([r["key"] for r in gmail_scan.to_read(rows)], gmail_scan.to_read(rows, {gmail_scan.key_of(vote)})) == ([gmail_scan.key_of(vote)], []))
+    rows = gmail_scan.process([vote], two, gmail_scan.decisions([gmail_scan.key_of(vote) + "=rejection"], [vote], two))
+    gmail_scan.apply_rows(rows, two)
+    check("gmail: what the reader says is written", (two["g"]["status"], two["g"]["email_tone"], two["g"]["email_date"]) == ("rejected", "negative", "2026-12-15"), two["g"])
+    # the job: a name in passing, a signature, short titles, numbers
+    at = lambda sender, subject, body="": gmail_scan.match_app(sender, subject, body, two)  # noqa: E731
+    got = [at("Palm Homes <hr@palmhomes.example>", "Zoom interview - Tuesday 2pm", "Your application for the Lettings Agent position. Join Zoom Meeting"), at("Ada <ada@zoom.example>", "Interview", "Tuesday at 2?"),
+           at("Ina <ina@smithandco.example>", "Your application", "The Solution Consultant (French) role is still open."), at("Ina <ina@smithandco.example>", "Your application", "Thank you."),
+           at("Next Careers <jobs@next.example>", "Update on 4471823", "Thank you."), at("Next steps <kim@tamarisk.example>", "Next steps", "Next comes a call with my boss."),
+           at("Declan <declan@next.example>", "Meeting", "Would Monday at 4 suit for a call about the buyer position?\n\nDeclan Moore\nSales Manager\nNext"),
+           at("Shop via Zoom <receipts@zoom.example>", "Your receipt", "Paid: 19.00")]
+    check("gmail: which job a mail means", got == [None, "z", "s", None, "n", None, "n", None], got)
+
+
+def test_gmail_reader():
+    """What the reader says, as the command takes it."""
+    apps = {"g": {"company": "Greenlane Tools", "role": "Shop Manager", "status": "applied", "date": "2026-12-01"}}
+    msg = dict(date="2026-12-15", sender="Ann <ann@somewhere.example>", subject="The shop manager job", body="Myself and Pat had a chat about the job. Give me a ring.")
+    key = gmail_scan.key_of(msg)
+    for words, why in (("zzzzzz=rejection", "no message in this file has the key"), (f"{key}=no", "write <key>="), (f"{key}=rejection:nojob", "the tracker has no job nojob"), (key, "write <key>=")):
+        try:
+            said = str(gmail_scan.decisions([words], [msg], apps))
+        except SystemExit as e:
+            said = str(e)
+        check(f"gmail --is {words.replace(key, '<key>')}: a sentence that says what is wrong", why in said, said)
+    rows = gmail_scan.process([msg], apps, gmail_scan.decisions([f"{key}=offer:g"], [msg], apps))
+    check("gmail --is with a job", [(r["label"], r["application"]) for r in rows] == [("offer", "g")], rows)
+    check("gmail --is other: the mail is left out", gmail_scan.process([msg], apps, gmail_scan.decisions([f"{key}=other"], [msg], apps)) == [])
+    # the older no that the reader found moves the status when the newer mail on file is only a receipt
+    old = dict(date="2026-12-14", sender="Colm <colm@greenlanetools.example>", subject="Last night", body="The vote went to a person who has done it before.")
+    new = dict(date="2026-12-15", sender="Greenlane Tools <no-reply@greenlanetools.example>", subject="Your application", body="We have received your application for the Shop Manager role.")
+    said = {gmail_scan.key_of(new): ("acknowledgement", None)}
+    gmail_scan.apply_rows(gmail_scan.process([new, old], apps, said), apps)
+    check("gmail: only the mail that was read is on file", (apps["g"]["status"], apps["g"]["email_date"]) == ("applied", "2026-12-15"), apps["g"])
+    words = gmail_scan.apply_rows(gmail_scan.process([new, old], apps, {**said, gmail_scan.key_of(old): ("rejection", None)}), apps)
+    check("gmail: the older no that the reader found moves the status, and the newer mail stays", (apps["g"]["status"], apps["g"]["email_date"], apps["g"]["email_tone"]) == ("rejected", "2026-12-15", "neutral"), (words, apps["g"]))
+    apps["g"].update(status="interview", email_tone="positive")
+    words = gmail_scan.apply_rows(gmail_scan.process([old], apps, {gmail_scan.key_of(old): ("rejection", None)}), apps)
+    check("gmail: it changes nothing when the newer one on file says yes or no", apps["g"]["status"] == "interview" and "changes nothing" in words[-1], (words, apps["g"]))
+    # the same mail has the same key, whole or only begun, from any mail tool
+    whole = dict(date="2026-12-14T09:12:00Z", sender="Colm <colm@greenlanetools.example>", subject="Last night", body="The vote went to somebody else.")
+    begun = dict(whole, body="The vote went", cut="t1")
+    keys = {gmail_scan.key_of(m) for m in (whole, begun, dict(whole, date="Mon, 14 Dec 2026 10:12:00 +0100", sender="colm@greenlanetools.example"))}
+    check("gmail: one key for one mail", len(keys) == 1 and gmail_scan.once([begun, whole, begun]) == [whole], keys)
+    check("gmail: another time, another key", gmail_scan.key_of(dict(whole, date="2026-12-14T09:13:00Z")) not in keys)
+    # what the reader sees: the words of this mail and not those of an older one below it, except in a mail that was passed on
+    two = {**apps, "h": {"company": "Greenlane Tools", "role": "Buyer", "status": "applied", "date": "2026-12-02"}}
+    below = "\n\nAm 03.03.2026 um 10:12 schrieb Kim Vogt:\n\nWe would like to invite you to an interview. The code is 482913."
+    for subject, body, there, gone in (("AW: Interview", "Wir haben uns anders entschieden." + below, "anders entschieden", "invite"), ("Fwd: Interview", "See below." + below, "invite you", "482913")):
+        m = dict(whole, subject=subject, body=body)
+        r = gmail_scan.process([m], two)[0]
+        shown = gmail_scan.as_text(r, m, two)
+        check(f"gmail: what the reader sees of {subject}", there in shown and gone not in shown and "h = Greenlane Tools, Buyer (applied)" in shown and r["key"] in shown, shown)
+    m = dict(whole, sender="Sam <sam@varrow.example>", subject="Your application to Varrow", body="We would like to invite you to an interview at Greenlane Tools.")
+    check("gmail: a job of a company that did not send the mail is a question", "is it this job?" in gmail_scan.as_text(gmail_scan.process([m], apps)[0], m, apps))
+    m = dict(whole, sender="Greenlane Tools <no-reply@greenlanetools.example>", subject="References", body="Following your reference checks we are withdrawing our offer of employment.")
+    check("gmail: a mail of a company in the tracker about an offer is not left out", [r["application"] for r in gmail_scan.process([m], apps)] == ["g"])
 
 
 # -------------------------------------------------------------- find_jobs --
@@ -573,7 +656,8 @@ def test_small():
         t = jd_fetch.page_text(json.dumps(raw))
         check(f"jd_fetch: the advert stands {kind}", t == words, t[:80])
     for raw, why in (('Result: {"markdown": "Short ad", "rawHtml": "' + words + '"}', "no page can be read"), (json.dumps({"markdown": "", "html": ""}), "no page can be read"),
-                     (json.dumps([{"title": "AE", "description": words}, {"title": "SDR", "description": words + " more"}]), "has 2 pages")):
+                     (json.dumps([{"title": "AE", "description": words}, {"title": "SDR", "description": words + " more"}]), "has 2 jobs"),
+                     (json.dumps([{"markdown": words}, {"markdown": words + " more"}]), "has 2 pages")):
         try:
             t = jd_fetch.page_text(raw)
         except SystemExit as err:
@@ -586,6 +670,7 @@ def test_small():
     except SystemExit as e:
         cut = str(e)
     check("jd_fetch: an answer that breaks off is refused", "not whole" in cut, cut)
+    test_adverts_in_answers(words)
     digest, full = "Account Manager at Acme in Dublin. " * 38, "Account Manager at Acme in Dublin. " * 60  # 228 and 360 words
     for name, text, more, ok in (("a digest", digest, [], False), ("a short advert with --whole", digest, ["--whole"], True), ("a whole advert", full, [], True)):
         code, out = run_aj("jd", "https://x.example/job/1", "--company", "Digest Co", "--from-file", write("page.md", text), *more)
@@ -595,6 +680,287 @@ def test_small():
     check("doctor --json: checks and model_must_supply listed", isinstance(out, dict) and out.get("checks") and out.get("model_must_supply"), str(out)[:200])
     code, out = run_aj("log", "nope", "applied")
     check("log: unknown doc id fails cleanly", code == 1)
+
+
+def advert_in(raw, **how):
+    """The words that jd_fetch takes for the advert, or REFUSED and its sentence."""
+    try:
+        return jd_fetch.page_text(raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False), **how)
+    except SystemExit as e:
+        return f"REFUSED {e}"
+
+
+def test_adverts_in_answers(words):
+    """The adverts of made-up companies in the answers of job sites, and pages that are no advert."""
+    company = " ".join(f"firm{n}" for n in range(420))
+    more = " ".join(f"more{n}" for n in range(60))
+    lever = {"text": "AE", "description": f"<div>{words}</div>", "descriptionPlain": words, "hostedUrl": "https://x.example/1", "additional": "<p>Salary 60k</p>",
+             "lists": [{"text": "What you do", "content": "<li>Win new clients</li>"}, {"text": "Requirements", "content": "<li>Fluent German</li>"}], "additionalPlain": "Salary 60k"}
+    smart = {"name": "AE", "company": {"name": "Acme"}, "jobAd": {"sections": {"companyDescription": {"title": "Company", "text": company}, "qualifications": {"title": "You", "text": "German C1"},
+             "jobDescription": {"title": "The job", "text": f"<p>{words}</p>"}}}}
+    for kind, raw, want in (
+            ("fields, also short ones", {"title": "AE", "description": f"<p>{words}</p>", "requirements": ["Fluent German", "Excel"], "benefits": "<ul><li>Pension</li></ul>", "salary": "60k", "salary_currency": "EUR"},
+             f"{words} Fluent German Excel Pension 60k"),
+            ("Lever's lists", lever, f"{words} Salary 60k What you do Win new clients Requirements Fluent German"),
+            ("parts with a heading", smart, f"You German C1 The job {words}"),
+            ("without the longer text about the company", {"job_description": words, "company_description": company}, words),
+            ("only about the company", {"company_description": company}, company),
+            ("text in three forms, the longest counts", {"description": words, "descriptionHtml": f"<p>{words}</p><p>Apply by Friday</p>", "descriptionPlain": words}, f"{words} Apply by Friday"),
+            ("blocks of text", [{"type": "text", "text": words}, {"type": "text", "text": "Requirements: fluent German"}], f"{words} Requirements: fluent German"),
+            ("one job in a list, with words around it", {"disclaimer": "These jobs are shown as each employer wrote them today.", "results": [{"title": "AE", "description": words}]}, words)):
+        t = advert_in(raw)
+        check(f"jd_fetch: a job site's answer, {kind}", t.split() == want.split(), t[:60] + " ... " + t[-200:])
+    for kind, raw in (("a list with a short one", {"jobs": [{"title": "AE", "description": "A short teaser."}, {"title": "SDR", "description": words}]}),
+                      ("two by their number", {"11": {"title": "AE", "description": words}, "12": {"title": "SDR", "description": more}})):
+        check(f"jd_fetch: several jobs are refused, {kind}", "has 2 jobs" in advert_in(raw), advert_in(raw)[:200])
+    test_one_job_of_several(words)
+    test_nothing_is_left_out_unseen()
+
+    signs = "You reply in <2h and keep CSAT >90% with <5 escalations, and pay < 5"
+    for kind, raw, want in (("in a plain description", {"description": f"{words}\n{signs}"}, signs),
+                            ("in HTML", {"rawHtml": f"<p>{words}</p><ul><li>Reply in &lt;2h, churn &lt;5% yearly</li><li>Fluent German</li></ul>"}, "Reply in <2h, churn <5% yearly Fluent German"),
+                            ("in HTML that is escaped as a whole", {"content": f"&lt;p&gt;{words}&lt;/p&gt;&lt;p&gt;Reply in &amp;lt;2h&lt;/p&gt;"}, "Reply in <2h")):
+        t = " ".join(advert_in(raw).split())
+        check(f"jd_fetch: a sign like <2h is a word of the advert, {kind}", t == f"{words} {want}", t[-120:])
+    t = advert_in({"html": f"<header><a>Jobs</a></header><main><header><p>Dublin</p></header><p>{words}</p></main><header><h1>Account Manager</h1></header><!-- a <b>note</b> -->"})
+    check("jd_fetch: a header in the article, or with the title, belongs to the advert", t.split() == f"Dublin {words} Account Manager".split(), t[:80] + t[-80:])
+
+    menu = " ".join(f"menu{n}" for n in range(420))
+    gone = [("status 404", {"markdown": f"# Careers\n\n{menu}", "metadata": {"statusCode": 404}}, "answered 404"),
+            ("an error of the page", {"markdown": menu, "metadata": {"statusCode": 200, "error": "Not Found"}}, "Not Found")]
+    looks = [("a heading", {"markdown": f"[Home](x)\n\n# Page not found\n\n{menu}"}, "Page not found"), ("a first line", f"Jobs\nThis job is no longer available.\n{menu}", "no longer available")]
+    walls = [("privacy", {"markdown": f"# We value your privacy\n\n{menu}"}, "privacy wall"), ("sign in", {"markdown": f"# Sign in\n\n{menu}"}, "sign-in page"),
+             ("sign in, as a text", f"Sign in\nJoin LinkedIn\n{menu}", "sign-in page"), ("a moment", {"html": f"<h1>Just a moment...</h1><p>{menu}</p>"}, "check for robots"),
+             ("human", f"Verify you are human\n{menu}", "check for robots"), ("denied", {"markdown": f"## Access denied\n\n{menu}"}, "check for robots")]
+    looks += [(f"the heading {h}", {"markdown": f"[Home](x)\n\n# {h}\n\n{menu}", "metadata": {"statusCode": 200}}, h) for h in (
+        "This vacancy is now closed", "No longer accepting applications", "Sorry, this position is closed", "This job has closed", "Job not found", "Not Found", "HTTP 404",
+        "404 - Page not found", "Enable JavaScript and cookies to continue", "Sorry, you have been blocked", "Diese Stelle ist nicht mehr verf\u00fcgbar")]
+    looks += [("the second heading", {"markdown": f"# Moss Fern Careers\n\n## This vacancy is now closed\n\n{menu}"}, "now closed"),
+              ("a line with a thank you", f"Thank you for your interest, but this position has been filled.\n{menu}", "has been filled")]
+    for kind, raw, why in gone + looks + walls:
+        t, all_ = advert_in(raw), advert_in(raw, whole=True)
+        check(f"jd_fetch: no advert, {kind}", t.startswith("REFUSED") and why in t and "open-check" in t and "employer's own site" in t and "\n" not in t, t[:200])
+        check(f"jd_fetch: --whole and {kind}", all_.startswith("REFUSED") == ((kind, raw, why) in gone) and ("--whole" in t) == ((kind, raw, why) not in gone), all_[:200])
+    test_banners_and_closing_dates(words)
+    for kind, text in (("a menu", f"Skip to content\n\nSign in\n\nLog in or register\n\n# Account Manager\n\n{words}"), ("cookies in a line", f"We use cookies\n\n# Account Manager\n\n{words}"),
+                       ("privacy further down", f"# Account Manager\n\n{words}\n\n## We value your privacy\n\nSign in to see how. Page not found? Write to us.")):
+        got = [advert_in(x) for x in (text, {"markdown": text})]
+        check(f"jd_fetch: an ordinary advert is taken, {kind}", not any(t.startswith("REFUSED") for t in got) and all(words in t for t in got), [t[:200] for t in got])
+
+    for kind, raw, why in (("success false", {"success": False, "error": "We do not support this site: 403"}, "do not support this site: 403"), ("an object", {"error": {"code": "x", "message": "Too many requests"}}, "Too many requests"),
+                           ("a block", {"content": [{"type": "text", "text": "No credits left"}], "isError": True}, "No credits left"), ("a block that only says so", [{"type": "text", "text": "Error: timed out"}], "timed out")):
+        t = advert_in(raw)
+        check(f"jd_fetch: the error of the page tool is shown, {kind}", why in t and "employer's own site" in t and "hand the job over" in t and "as it is" not in t, t)
+
+    heads = "HTTP/2 200\n" + "".join(f"x-head-{n}: some value of the server\n" for n in range(9)) + "\n"
+    check("jd_fetch: an answer behind the headers of curl", advert_in(heads + json.dumps({"markdown": words, "metadata": {"title": "t"}})) == words)
+    check("jd_fetch: an answer behind headers that breaks off", "not whole" in advert_in(heads + json.dumps({"markdown": words})[:-40]))
+    for text in (f'Backend Engineer at Acme. Stack: ["Python", "Go"]\n{words}', f'Stack:\n["Python", "Go"]\n{{Team}} Backend\n{words}', f'{words}\n{{"html": "<b>an example</b>"}}\nand more'):
+        check("jd_fetch: brackets do not make an advert an answer", advert_in(text) == text, advert_in(text)[:200])
+    said = {"[Apply](https://x.example/y(z) then this.\n\na) one": "Apply then this.\n\na) one", "[Apply](https://x.example/y": "Apply", "[Sales](the Dublin office) team": "[Sales](the Dublin office) team",
+            "[A](https://x.example/a(b)[B](https://x.example/c 'title') end": "A B end",
+            "[call](tel:+353 1 555 0100) us": "call us", "[mail us](mailto:jobs@h.example?subject=Job AE Dublin)": "mail us", "[here](/jobs/apply now/today)": "here", "[x](/page 2) y": "x y",
+            "[x](https://h.example/?a[]=1&b[]=2)": "x", "[a](https://h.example/x[1])[b](/q r/s) c": "a b c", "[pdf](/files/Job Description.pdf) and": "pdf and",
+            "[Apply](https://x.example/y and send us your CV) today": "Apply and send us your CV) today", "[Apply](https://x.example/y then: a) one b) two": "Apply then: a) one b) two"}
+    got = {t: jd_fetch.unmark(t) for t in said}
+    check("jd_fetch: a link swallows no text", got == said, got)
+    check("jd_fetch: Markdown in a .md file and in a block of text loses its signs, a .txt file stays", [advert_in(x, **how) for x, how in (
+        ("# AE\n\n[us](https://x.example) one\\-to\\-one", {"md": True}), ([{"type": "text", "text": "# AE\n\n[us](https://x.example) one\\-to\\-one"}], {}), ("one\\-to\\-one", {}))]
+        == ["AE\n\nus one-to-one"] * 2 + ["one\\-to\\-one"])
+
+
+DUTIES = ("You will win new clients in Ireland and own the whole sale.", "Your team has six people, and you report to the Head of Sales.", "Every Monday we plan the week together.",
+          "We offer a salary of 60,000 euro, a bonus and a pension.", "You have three years of experience in software sales.", "Our customers are small firms that send parcels.")
+ADVERT = "\n".join(f"- {DUTIES[n % 6]} Point {n}." for n in range(48))  # a whole advert in real sentences
+
+
+def test_one_job_of_several(words):
+    """An answer with other jobs beside the wanted one, or with the same job in two languages."""
+    more = "sdrmark " + " ".join(f"dial{n}" for n in range(430))
+    ae, sdr = {"title": "Account Executive", "description": words}, {"title": "SDR", "description": more}
+    url = lambda x, n: {**x, "url": f"https://x.example/{n}"}  # noqa: E731
+    for kind, raw in (("under a company", {"company": {"name": "Moss Fern Ltd", "jobs": [ae, sdr]}}), ("under jobDescriptions", {"jobDescriptions": [ae, sdr]}),
+                      ("under jobDescriptions with addresses", {"jobDescriptions": [url(ae, 1), url(sdr, 2)]}), ("under an organization", {"organization": {"openings": [ae, sdr]}}),
+                      ("under an employer", {"employer": {"vacancies": [ae, sdr]}}), ("under companyJobs", {"companyJobs": [ae, sdr]}),
+                      ("under content", {"title": "Careers at H", "content": [ae, sdr]}), ("under list", {"title": "Careers at H", "list": [ae, sdr]}), ("under children", {**ae, "children": [sdr]}),
+                      ("in two cities", {"company": {"name": "H", "jobs": [{**ae, "description": words + " Cork"}, {**ae, "description": words + " Dublin"}]}}),
+                      ("with heading and text", {"company": {"name": "H", "jobs": [{"title": "AE", "text": words}, {"title": "SDR", "text": more}]}})):
+        t = advert_in(raw)
+        check(f"jd_fetch: several jobs are refused, {kind}", t.startswith("REFUSED") and "has 2 jobs (A" in t and "Save only" in t, t[:200])
+    for name in ("similar_jobs", "similarJob", "related", "recommended", "other_roles", "other", "more", "previousJob", "moreJobs"):
+        for other in (sdr, [sdr], [{**sdr, "description": "A short teaser."}]):
+            t = advert_in({**ae, name: other})
+            check(f"jd_fetch: the wanted job is taken alone, {name}", t == words, t[:80] + t[-80:])
+    t = advert_in({"jobs": [ae], "similar": {"jobs": [sdr]}})
+    check("jd_fetch: the only job in a list, with similar ones beside it", t == words, t[:200])
+    for kind, raw, want in (("one job of a company", {"company": {"name": "H", "description": "We make moss for gardens in all of Europe.", "jobs": [ae]}}, words),
+                            ("sections with a heading and a description", {"title": "AE", "content": [{"title": "What you do", "description": words}, {"title": "Travel", "description": "Twice a month"}]},
+                             f"What you do {words} Travel Twice a month"),
+                            ("benefits, a department and data for search engines", {**ae, "benefits": [{"title": "Pension", "description": "Eight per cent"}], "seo": {"title": "AE | H", "description": ""},
+                             "department": {"name": "Sales", "description": ""}}, f"{words} Pension Eight per cent"),
+                            ("the same job twice", {"job": ae, "ld": {"@type": "JobPosting", "title": "Account Executive (m/f)", "description": f"<p>{words}</p><p>Apply</p>"}}, f"{words} Apply"),
+                            ("more about it", {**ae, "more_info": {"title": "Travel", "text": "You go to Cork by train."}, "other": "We also give every new colleague a laptop."},
+                             f"{words} Travel You go to Cork by train. We also give every new colleague a laptop.")):
+        t = advert_in(raw)
+        check(f"jd_fetch: parts of one job stay together, {kind}", t.split() == want.split(), t[:80] + " ... " + t[-200:])
+
+    blank = {"title": "Account Executive", "description": ""}
+    for kind, raw in (("a similar job", {**blank, "similar_jobs": [sdr]}), ("a list", {"jobs": [blank, sdr]}), ("null", {**blank, "description": None, "similar_jobs": [sdr]}), ("only a title", {"title": "AE", "recommended": [sdr]}),
+                      ("two by their number", {"11": blank, "12": sdr}), ("one object", {**blank, "similarJob": sdr}), ("a list in it", {**blank, "jobs": [sdr]})):
+        t = advert_in(raw)
+        check(f"jd_fetch: the text of the wanted job is empty, {kind}", t.startswith("REFUSED") and "text of this job" in t and "is empty in this answer" in t and "(SDR)" in t, t[:200])
+    t = advert_in({"title": "Careers", "description": "", "job": ae})
+    check("jd_fetch: a page around the job without a description of its own is no job", words in t, t[:200])
+
+    de = " ".join(f"wort{n}" for n in range(500))
+    for kind, raw, want in (("by code", {"title": "AE", "description": {"en": words, "de": de}}, words), ("with a country", {"title": "AE", "description": {"de_DE": de, "en_IE": words}}, words),
+                            ("translations", {"title": "AE", "translations": {"en": ae, "de": {"title": "V", "description": de}}}, words), ("no English: the longest", {"title": "AE", "description": {"fr": "oui " * 60, "de": de}}, de),
+                            ("a translation beside the job", {**ae, "translations": {"de": {"title": "V", "description": de}}}, words), ("the English one beside the job", {"title": "V", "description": de, "translations": {"en": ae}}, words),
+                            ("in two fields", {"title": "AE", "description_en": words, "description_de": de}, words),
+                            ("a list", {"title": "AE", "descriptions": [{"language": "de", "text": de}, {"language": "en", "text": words}]}, words)):
+        t = advert_in(raw)
+        check(f"jd_fetch: one language of a job, {kind}", t.split() == want.split(), t[:80] + " ... " + t[-80:])
+
+
+def test_nothing_is_left_out_unseen():
+    """What is not in the file is named, and --take saves the parts that are named. The rules can choose wrongly, so the reader sees what they did."""
+    page = lambda text: {"markdown": text, "metadata": {"statusCode": 200}}  # noqa: E731
+    say = lambda what, n: " ".join(f"{what} number {x} is a plain sentence of the advert." for x in range(n))  # noqa: E731
+    sells, needs, dials = say("Selling to shops", 45), say("The requirement", 6), say("Dialling for others", 45)
+    german = " ".join(f"Der deutsche Satz Nummer {x} steht hier und hat auch zehn." for x in range(45))
+    ae, ld = {"title": "Account Executive", "description": sells}, {"@type": "JobPosting", "title": "Account Executive", "description": sells}
+    cards = "\n\n".join(f"### [Sales Manager {n}](/j{n})\n\nHeather Ltd {n}\n\nWork with a friendly team and build a book of customers across Dublin and Cork." for n in range(21))
+    three = ("You report to the Head of Sales and work closely with our partners in retail.", "Our product runs in the browser and on handheld devices of shops.",
+             "Experience with advertising or analytics products is welcome but no must.")
+    text = "\n\n".join([ADVERT, *three])
+    german_too = {"translations": {"de": {"title": "KV", "body": german}}}
+    section = {"title": "Requirements", "text": needs}
+    for kind, raw, want, not_in, named in (
+            ("a main heading below the advert", page(f"[Sign in](/login)\n\n## Account Executive\n\n{text}\n\n# Apply for this job\n\nFirst name"), three, "Sign in", 'above the heading "Account Executive": "Sign in"'),
+            ("an advert line that speaks of privacy", page(f"[Sign in](/login)\n\nPrivacy matters here: you handle personal data of shops.\n\n# Account Executive\n\n{text}"), three, "", "Privacy matters here"),
+            ("similar jobs in the page", page(f"# Account Executive\n\n{text}\n\n## Similar jobs\n\n{cards}\n\n## How to apply\n\nWrite to us by Friday."), [*three, "Write to us by Friday."], "Heather",
+             'below the heading "Similar jobs": '),
+            ("a number near the top", page(f"# Account Executive\n\nEmployees\n\n450+\n\n401\n\n{text}"), ["450+", *three], "", None),
+            ("translations that are links", {**ae, "requirements": needs, "translations": {"en": "https://h.example/en/1", "de": "/de/1"}}, [sells, needs], "", None),
+            ("names of languages", {**ae, "requirements": needs, "locales": {"en": "English", "de": "Deutsch"}}, [sells, needs], "", None),
+            ("words of the page in two languages", {**ae, "requirements": needs, "translations": {"en": {"description": "Description"}}}, [sells, needs], "", None),
+            ("an English body with a German translation", {"title": "Account Executive", "body": sells, **german_too}, [sells], "Der deutsche", "translations, "),
+            ("an English content with a German translation", {"title": "Account Executive", "content": sells, **german_too}, [sells], "Der deutsche", "translations, "),
+            ("a German body with an English translation", {"title": "KV", "body": german, "translations": {"en": ae}}, [sells], "Der deutsche", "body, "),
+            ("the job twice, one with lists", {"job": {"text": "Account Executive", "description": sells, "lists": [{"text": "Requirements", "content": needs}]}, "ld": {**ld, "description": "We hire. " + sells}},
+             [sells, needs], "", None),
+            ("the job twice, one with sections", {"props": {"ld": ld, "job": {**ae, "sections": [section]}}}, [sells, needs], "", None),
+            ("a text beside the company of the job", {"company": {"name": "H", "job": ae}, "requirements": needs}, [sells, needs], "", None),
+            ("sections with headings of their own", {"name": "Account Executive", "jobDescriptions": [{"name": "Das erwartet dich", "value": sells}, {"name": "Das bringst du mit", "value": needs}]}, [sells, needs], "", None),
+            ("a text about the product", {**ae, "product": {"name": "Fern Cloud", "description": needs}}, [sells, needs], "", None),
+            ("a word beside the job in its list", {"title": "SDR", "job": ["new", ae]}, [sells], "", None),
+            ("translations in two fields", {"title": "KV", "translations": {"en": {"description": sells}}, "locales": {"de": {"body": german}}}, [sells], "Der deutsche", "locales, "),
+            ("small texts with a title", {**ae, "items": [{"title": "Fast growth", "description": "We hire in all teams this year."}, {"title": "Hybrid work", "description": "Two days a week in our house."}]},
+             [sells, "We hire in all teams", "Two days a week"], "", None),
+            ("a part under other", {**ae, "other": [{"title": "Good to know", "description": needs}]}, [sells], "", "other, 66 words: \"Good to know: The requirement"),
+            ("the text about the company", {**ae, "company_description": "Moss Fern makes software for small shops in all of Europe."}, [sells], "", "company_description, 11 words")):
+        left = []
+        got = " ".join(advert_in(raw, left=left).split())
+        check(f"jd_fetch: every sentence of the advert is in the file, {kind}", not got.startswith("REFUSED") and all(x in got for x in want) and (not not_in or not_in not in got), got[:200])
+        check(f"jd_fetch: what is left out is named, {kind}", any(named in x for x in left) if named else not left, left)
+    for kind, wall in (("below the title", f"# Account Executive\n\nSign in to view the full job description\n\n## Similar jobs\n\n{cards}"), ("of a network", f"# Join LinkedIn\n\nPassword\n\n## Similar jobs\n\n{cards}"),
+                       ("with the same rank", f"# Sign in to view this job\n\n# Similar jobs\n\n{cards}"), ("without a heading", f"# Join LinkedIn\n\nPassword\n\n{cards}")):
+        got = advert_in(page(wall))
+        check(f"jd_fetch: a list of similar jobs is not the advert below a sign-in page, {kind}", got.startswith("REFUSED") and "sign-in page" in got, got[:200])
+    board = "\n\n".join(f"### Team {n}\n\nAccount Executive {n}\n\nDublin" for n in range(90))
+    got = [advert_in(page(f"# {h}\n\nCreate a Job Alert\n\n{x}")) for h in ("Current openings at Moss Fern", "Open roles") for x in (board, f"# Account Executive\n\n{text}")]
+    check("jd_fetch: the list of all jobs of a firm is no advert, one below such a heading is", [x.startswith("REFUSED This is a list of jobs") for x in got] == [True, False] * 2, [x[:200] for x in got])
+    for kind, raw, why, take, want in (
+            ("two in a list", {"jobs": [ae, {"title": "SDR", "description": dials}]}, "has 2 jobs (Account Executive, SDR)", "jobs.0", sells),
+            ("one in the other", {"title": "Account Executive", "content": sells, "children": [{"title": "SDR", "content": dials}]}, "has 2 jobs", "content", sells),
+            ("a title that holds the other", {**ae, "featured": {"title": "Senior Account Executive", "description": f"{sells} {needs}"}}, "has 2 jobs", "featured", f"{sells} {needs}"),
+            ("a page around the only job", {"title": "Careers at H", "description": "", "jobs": [ae]}, "is empty in this answer", "jobs.0", sells),
+            ("two pages", [page(sells), page(dials)], "has 2 pages", "0.markdown", sells)):
+        got = advert_in(raw)
+        check(f"jd_fetch: a refused answer names its parts, {kind}", got.startswith("REFUSED") and why in got and f"--take {take}" in got and "\n" not in got, got[:300])
+        check(f"jd_fetch: --take saves the named part, {kind}", advert_in(raw, take=[take]).endswith(want), advert_in(raw, take=[take])[:200])
+    raw = {**ae, "other": [{"title": "Good to know", "description": needs}], "company_description": "Moss Fern makes software."}
+    got = " ".join(advert_in(raw, take=["description", "other", "company_description"]).split())
+    check("jd_fetch: --take saves several parts in this order", got == f"{sells} Good to know {needs} Moss Fern makes software.", got[-200:])
+    got = [advert_in(raw, take=["nothing"]), advert_in(sells, take=["description"])]
+    check("jd_fetch: --take with a wrong name says what there is", "has no part nothing. It has description, other" in got[0] and "no parts for --take" in got[1], got)
+    file = write("answer.json", json.dumps(raw))
+    (code, out), (code2, out2) = run_aj("jd", "--company", "Take Co", "--from-file", file), run_aj("jd", "--company", "Take Co", "--from-file", file, "--take", "description,other")
+    check("jd: the command names what is left out, and passes --take on", (code, code2) == (0, 0) and any(x.startswith("LEFT OUT other, 66 words") for x in out["left_out"])
+          and any("in the file: description" in x for x in out["left_out"]) and out2["words"] > out["words"] and not any("other" in x for x in out2["left_out"]), (out, out2))
+    got = [run_aj("jd", "--company", "Take Co", "--role", role, "--from-file", file)[1]["left_out"][-1] for role in ("Selling to Shops Lead", "Data Engineer (Dublin)")]
+    check("jd: a text without the words of the title gets a line NOT SURE", [x.startswith("NOT SURE") for x in got] == [False, True], got)
+
+
+def test_banners_and_closing_dates(words):
+    """A cookie banner or a sign-in box above a whole advert is no wall, and a closing date is no closed job."""
+    page = lambda text: {"markdown": text, "metadata": {"statusCode": 200}}  # noqa: E731
+    title = "# Account Executive\n\n"
+    banners = ("## We value your privacy\n\nWe use cookies to improve your visit.\n\n[Accept All](#) [Reject All](#)", "We value your privacy\nWe use cookies to improve your visit.\nAccept All\nReject All",
+               "# This website uses cookies", "## Cookie Notice", "[Sign in to your account](/login)", "[Log in to view saved jobs](/login)", "Sign in to see who you already know at Moss Fern", "Forgot your password?",
+               "### Sign in\n\nEmail\n\nPassword")
+    for banner in banners:
+        for text in (ADVERT, words):
+            t = advert_in(page(f"{banner}\n\nSales, Dublin\n\n{title}{text}"))
+            check(f"jd_fetch: a banner above the advert, {banner[:30]!r}", t.split() == f"Sales, Dublin Account Executive {text}".split(), t[:200])
+    t = advert_in(page(f"## We value your privacy\n\n## Account Executive\n\n{ADVERT}"))
+    check("jd_fetch: a banner above an advert without a main heading", ADVERT in t, t[:200])
+    for line in ("Your privacy matters to every customer.", "Access denied events are your daily work.", "Before you continue, please read our guide for applicants.",
+                 "Closing date: when the position has been filled", "This posting stays online until the role has been filled", "Applications close as soon as the job has been filled",
+                 "Note: the job in Cork has been closed", "Our previous posting has been closed; this one is open", "The previous posting has been closed", "If the page cannot be found, write to jobs@h.example",
+                 "404 - Page 1", "404 error logs are your daily work", "AE We keep this page until the job has been filled"):
+        for raw in (page(f"{title}{line}\n\n{ADVERT}"), f"Account Executive\n{line}\n{ADVERT}"):
+            t = advert_in(raw)
+            check(f"jd_fetch: a line of an ordinary advert, {line[:40]!r}", line in t and ADVERT in t, t[:200])
+        check(f"jd_fetch: the tool's own fetching takes it too, {line[:40]!r}", jd_fetch.wall(f"Account Executive\n{line}\n{ADVERT}") is None)
+    law = "We and our partners store cookies on your device and process personal data such as your browser. Candidates who apply give us their experience and skills with their consent. "
+    jobs = "\n".join(["Sales", "Remote jobs", "Full-time", "Salary", "Experience level", "Customer service jobs"] * 60)
+    for kind, text, why in (("long privacy text with headings", "# We value your privacy\n\n" + f"## How we use your data\n\n{law * 2}\n\n" * 9, "privacy wall"),
+                            ("under the name of the company", "# Moss Fern Ltd\n\n## We value your privacy\n\n" + law * 18, "privacy wall"),
+                            ("with a main heading", "We value your privacy\n\n# How we use your data\n\n" + law * 18, "privacy wall"), ("a sign-in page with a long menu", f"# Careers at H\n\nSign in to continue\n\n{jobs}", "sign-in page")):
+        t = advert_in(page(text))
+        check(f"jd_fetch: a wall stays a wall, {kind}", t.startswith("REFUSED") and why in t and "--whole" in t, t[:200])
+
+
+def test_two_adverts_at_the_same_moment():
+    """The second job reads its advert while the first one is still loading: each has a file of its own."""
+    tracker.save({id: {"company": "Pair Ltd", "role": "AE", "status": "shortlisted"} for id in ("p1", "p2")})
+    file = {id: write(f"{id}.txt", f"Advert of {id}\n" + "You sell our software to firms. " * 70) for id in ("p1", "p2")}
+    real, done = applyjet.tool, []
+
+    def slow(*a, **k):
+        if not done:
+            done.append(1)
+            done.append(run_aj("jd", "--id", "p2", "--from-file", file["p2"]))
+        return real(*a, **k)
+    applyjet.tool = slow
+    try:
+        code, out = run_aj("jd", "--id", "p1", "--from-file", file["p1"])
+    finally:
+        applyjet.tool = real
+    rows, second = tracker.load(), done[1][1]
+    check("jd: two jobs with one name at the same moment", (code, done[1][0]) == (0, 0) and sorted((out["file"], second["file"])) == sorted(x["jd_file"] for x in rows.values())
+          and out["file"] != second["file"] and all(f"Advert of {id}\n" in open(applyjet.absp(rows[id]["jd_file"]), encoding="utf-8").read() for id in rows), (out, second))
+    code, out = run_aj("jd", "--id", "p1", "--from-file", write("short.txt", "Too short."))
+    check("jd: a refused advert leaves the old one and no other file", code == 1 and "Advert of p1" in open(applyjet.absp(rows["p1"]["jd_file"]), encoding="utf-8").read()
+          and not [x for x in os.listdir(applyjet.JOBS) if x.endswith(".new")], out)
+
+
+def test_one_advert_file_for_each_job():
+    """Two jobs with the same name at one company: each keeps its own advert, also when it is read again."""
+    tracker.save({"n-ae": {"company": "Twin Ltd", "role": "Account Executive", "status": "shortlisted"}, "n-sdr": {"company": "Twin Ltd", "role": "SDR", "status": "shortlisted"},
+                  "n-ae2": {"company": "Twin Ltd (Dublin)", "role": "Account executive", "status": "shortlisted"}, "n-long": {"company": "Twin Ltd", "role": "Manager " * 20, "status": "shortlisted"}})
+    got = []
+    for id in ("n-ae", "n-sdr", "n-ae2", "n-long", "n-ae", "n-ae2"):
+        code, out = run_aj("jd", "--id", id, "--from-file", write("twin.txt", f"Advert of {id}\n" + "You sell our software to firms. " * 70))
+        got.append(os.path.basename(out["file"]) if code == 0 else out)
+    ae, ae2 = "jd_TwinLtd_AccountExecutive.txt", "jd_TwinLtd_Accountexecutive_2.txt"
+    check("jd: each job has its own file, a long name is cut, and the same job keeps its file", got == [ae, "jd_TwinLtd_SDR.txt", ae2, f"jd_TwinLtd_{('Manager' * 9)[:60]}.txt", ae, ae2], got)
+    rows = tracker.load()
+    check("jd: each record points to its own advert", all(f"Advert of {id}\n" in open(applyjet.absp(rows[id]["jd_file"]), encoding="utf-8").read() for id in rows), rows)
+    code, out = run_aj("jd", "--id", "n-sdr", "--role", "Sales Lead", "--from-file", write("twin.md", "one\\-to\\-one " * 400))
+    check("jd: --role goes before the role of the record, and a .md file loses the signs of Markdown", out.get("file", "").endswith("jd_TwinLtd_SalesLead.txt")
+          and "one-to-one" in open(applyjet.absp(out["file"]), encoding="utf-8").read(), out)
 
 
 def test_audit_and_migrate():
@@ -896,7 +1262,7 @@ def test_schedule():
             check("schedule --from-json: with a notice on every line the plan and the pause from the phone count", code2 == 0
                   and out2["schedule"]["daily_target"] == 3 and out2["cloud"]["do"] == "requests" and "paused" in out2["cloud"]["reason"]
                   and out2["utc"] == "2026-12-20T10:00:00Z", out2)
-            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "applyjet.py"), "schedule", "--now", "2026-12-20T10:00"], capture_output=True,
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "applyjet.py"), "schedule", "--from-json", form, "--now", "2026-12-20T10:00"], capture_output=True,
                                text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"), cwd=ROOT)
             check("schedule: THIS START says what to do and the exact time", "THIS START (cloud runner): only the waiting requests" in r.stdout
                   and "the time for settings/cloud is 2026-12-20T10:00:00Z" in r.stdout, r.stdout + r.stderr)
@@ -1532,8 +1898,9 @@ def saved_settings():
 
 def main():
     mine = saved_settings()
-    tests = [test_open_check, test_tracker, test_state_machine, test_gmail, test_find_import, test_projects,
-             test_apply_form, test_small, test_audit_and_migrate, test_profile_codes, test_designations, test_gates_rules,
+    tests = [test_open_check, test_tracker, test_state_machine, test_gmail, test_gmail_reader, test_find_import, test_projects,
+             test_apply_form, test_small, test_one_advert_file_for_each_job, test_two_adverts_at_the_same_moment, test_audit_and_migrate,
+             test_profile_codes, test_designations, test_gates_rules,
              test_schedule, test_clock, test_kinds, test_export, test_project_pool_guard, test_same_time, test_sending]
     if "--skip-browser" not in sys.argv:
         tests.append(test_browser)

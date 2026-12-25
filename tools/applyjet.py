@@ -11,10 +11,12 @@ Every subcommand takes --json for machine-readable output. Exit code 0 = success
   shortlist [--top 10] [--include-flagged]
                                          add the best unflagged, untracked candidates to the tracker as shortlisted
   open-check <url> [--id ID]             open / closed / unknown (tools/open_check.py); exit 0 open, 1 closed, 2 unknown
-  jd <url> [--company Co] [--role R] [--id ID] [--from-file F [--whole]]
-                                         save the job description to jobs/jd_<Co>_<Role>.txt, or jobs/jd_<Co>.txt
-                                         without --role (tools/jd_fetch.py). With --id: an empty place is filled from
-                                         the text, and what it says of place, permission and pay is noted (marks)
+  jd <url> [--company Co] [--role R] [--id ID] [--from-file F [--whole] [--take PARTS]]
+                                         save the job description to jobs/jd_<Co>_<Role>.txt (tools/jd_fetch.py), each job
+                                         to a file of its own, and name what is left out of a page or an answer (--take saves
+                                         the parts that you name). With --id: company and role come from the tracker, an empty
+                                         place is filled from the text, and what it says of place, permission and pay is
+                                         noted (marks)
   projects <jd> [--check resume.md]      rank pool projects for this JD (tools/pick_projects.py)
   build <MdName> <Code> [--keywords "k1,k2"] [--id ID]
                                          resumes_md/<MdName>.md -> resumes/<Prefix>-<Code>.docx (tools/md2docx_v7.py)
@@ -41,7 +43,8 @@ Every subcommand takes --json for machine-readable output. Exit code 0 = success
   schedule [--from-json export.json] [--start-run] [--now ISO]
                                          effective schedule (dashboard settings/schedule over profile defaults),
                                          should_run_now and applications left today (tools/run_schedule.py). The file may
-                                         hold the whole collection "settings": then THIS START says what a cloud start does
+                                         hold the whole collection "settings": then THIS START says what a cloud start does,
+                                         and only then: a run that is at work already does not need it
   export --period today|yesterday|this_week|last_week|this_month|last_month|custom [--from D --to D]
          [--format csv|xlsx|json] [--datasets applications,activity,contacts,companies,tasks,summary] [--auto]
                                          reports in reports/ (tools/export_crm.py), dates in the time zone of the schedule
@@ -49,8 +52,9 @@ Every subcommand takes --json for machine-readable output. Exit code 0 = success
                                          a file that this app can import: every application, or those of a period
   apply <id> [--submit] [--headed] [--wait-human 300] [--worker w1]
                                          fill a Greenhouse / Lever / Ashby form (tools/apply_form.py, Playwright)
-  gmail [--days 3] [--messages inbox.json] [--apply]
-                                         classify employer replies and record them (tools/gmail_scan.py)
+  gmail [--days 3] [--messages inbox.json] [--apply] [--is <key>=rejection[:<job id>]]
+                                         show the new replies of employers with a key each (tools/gmail_scan.py), and record what you
+                                         read in them: --is <key>=<rejection, interview, assessment, offer, acknowledgement, action or other>
   due                                    applied jobs whose follow-up date has come
 
 The settings of the dashboard (limits, format, sites, stages, agents, prompts) are read through tools/config.py:
@@ -63,7 +67,7 @@ Hard limits stay in every step: never sign in, create accounts, enter passwords 
 or messages (drafts only); true facts only; no visa or work permit wording on resumes; submit only after every gate passes, in schedule mode
 auto_submit and with the recorded approval.
 """
-import argparse, datetime as dt, glob, importlib.util, json, os, platform, re, shutil, subprocess, sys
+import argparse, datetime as dt, glob, importlib.util, json, os, platform, re, shutil, subprocess, sys, time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
@@ -71,6 +75,7 @@ sys.path.insert(0, TOOLS)
 import config as C  # noqa: E402  first: with --client it points APPLYJET_JOBS and the others to the client's files
 import tracker  # noqa: E402
 import world  # noqa: E402
+import ws  # noqa: E402
 
 JOBS = os.environ.get("APPLYJET_JOBS") or os.path.join(ROOT, "jobs")
 AUDIT_GATE, LETTER_WORDS = 85, (220, 300)  # the other limits are settings: C.limits() = pages, ats, aim, keywords
@@ -173,7 +178,7 @@ def model_must_supply():
     ]
 REQUIRED_TOOLS = ["tracker.py", "find_jobs.py", "ats_boards.py", "open_check.py", "jd_fetch.py", "pick_projects.py",
                   "md2docx_v7.py", "docmeta.py", "humanize_check.py", "ats_hound.py", "pagecount.py", "keyword_score.py",
-                  "gmail_scan.py", "resume_audit.py", "run_schedule.py", "config.py", "docstyle.py", "world.py"]
+                  "gmail_scan.py", "mail_rules.py", "resume_audit.py", "run_schedule.py", "config.py", "docstyle.py", "world.py"]
 OPTIONAL_TOOLS = ["page_fill.py", "letter2docx.py", "apply_form.py", "firecrawl.py", "export_crm.py", "connect.py", "ai.py",
                   "remote_feeds.py"]
 
@@ -421,27 +426,55 @@ def open_check_cmd(args):
     return open_check.EXIT[r["status"]]
 
 
+def advert_name(doc_id, company, role):
+    """The file for the advert of a job, jd_<Company>_<Role>.txt. Each job has its own: two jobs with the same name at one company would write over
+    each other, and the first one would then be judged by the advert of the second. So the next one gets _2, and a job that reads its advert again
+    keeps its file."""
+    stem = "jd_" + co_name(company) + (("_" + co_name(role)[:60]) if role else "")  # a long name does not fit into a path on Windows
+    names = {k: os.path.basename(str(x.get("jd_file") or "").replace("\\", "/")) for k, x in tracker.load().items()}
+    own, taken = names.pop(doc_id, ""), {n.lower() for n in names.values()}      # Windows and the Mac do not tell A from a
+    if re.fullmatch(re.escape(stem) + r"(?:_\d+)?\.txt", own) and own.lower() not in taken:
+        return own
+    n = next(n for n in range(1, len(taken) + 2) if f"{stem}{f'_{n}' if n > 1 else ''}.txt".lower() not in taken)
+    return f"{stem}{f'_{n}' if n > 1 else ''}.txt"
+
+
 def jd(args):
     rec = tracker.load().get(args.id) if args.id else None
     company = args.company or (rec or {}).get("company")
     if not company:
         m = re.search(r"(?:greenhouse\.io|lever\.co|ashbyhq\.com)/([\w-]+)|https?://(?:www\.|careers\.|jobs\.)?([\w-]+)\.", args.url or "")
         company = (m.group(1) or m.group(2)) if m else "Company"
-    name = "jd_" + co_name(company.split(" (")[0]) + (("_" + co_name(args.role)) if args.role else "") + ".txt"
-    path = os.path.join(JOBS, name)
+    named = args.id, company.split(" (")[0], args.role or (rec or {}).get("role")
     if not (args.url or args.from_file):
         out(args, dict(ok=False, error="give a job URL or --from-file"), "give a job URL or --from-file"); return 1
-    a = ([args.url] if args.url else []) + ["--out", path] + (["--from-file", args.from_file] if args.from_file else []) + (["--whole"] if args.whole else [])
+    new = os.path.join(JOBS, f"jd_{os.getpid()}-{time.monotonic_ns()}.new")
+    a = ([args.url] if args.url else []) + ["--out", new] + (["--from-file", args.from_file] if args.from_file else []) + (["--whole"] if args.whole else []) \
+        + (["--take", args.take] if args.take else [])
     code, so, se = tool("jd_fetch.py", *a, timeout=180)
-    ok = code == 0 and os.path.exists(path)
-    data = dict(ok=ok, file=rel(path), words=len(open(path, encoding="utf-8").read().split()) if ok else 0,
+    ok = code == 0 and os.path.exists(new)
+    left = [x for x in se.splitlines() if x.startswith(("LEFT OUT ", "  now "))]
+    text = open(new, encoding="utf-8").read() if ok else ""
+    title = {x for x in re.findall(r"[^\W\d_]{2,}", str(named[2] or "").lower()) if x not in ("and", "of", "the", "in", "for")}
+    if ok and 2 * len(title & set(re.findall(r"[^\W\d_]{2,}", text.lower()))) < len(title):
+        left.append(f'NOT SURE: the words of the title "{named[2]}" do not stand in this text. Is it the advert of another job, or a page around it?')
+    data = dict(ok=ok, file=None, words=len(text.split()), begins=" / ".join(x.strip() for x in text.splitlines() if x.strip())[:160], left_out=left,
                 error=None if ok else (se.strip().splitlines() or ["fetch failed"])[-1])
-    if ok and args.id:
-        row = {**(rec or {}), "jd_file": rel(path)}
-        if not str(row.get("location") or "").strip():
-            row["location"] = location_in(world.job_of(row)["text"])
-        data["recorded"] = record(args.id, jd_file=row["jd_file"], **({"location": row["location"]} if row["location"] else {}), **where_fields(row))
-    out(args, data, f"saved {data['file']} ({data['words']} words)" if ok else "JD NOT SAVED: " + data["error"])
+    with tracker.locked():                                 # the name is chosen now: loading takes minutes, and another job may have got it by then
+        path = os.path.join(JOBS, advert_name(*named))
+        data["file"] = rel(path)
+        if ok:
+            ws.replace(new, path)
+        elif os.path.exists(new):
+            os.remove(new)
+        if ok and args.id:
+            row = {**(tracker.load().get(args.id) or {}), "jd_file": rel(path)}
+            if not str(row.get("location") or "").strip():
+                row["location"] = location_in(world.job_of(row)["text"])
+            data["recorded"] = record(args.id, jd_file=row["jd_file"], **({"location": row["location"]} if row["location"] else {}), **where_fields(row))
+    if any(x.startswith("LEFT OUT ") for x in left):
+        left = [*left, "Does something of it belong to this advert? Run it again with --take and the names of all its parts, or with --whole for the whole page."]
+    out(args, data, "\n".join([f"saved {data['file']} ({data['words']} words): {data['begins']} ...", *left]) if ok else "JD NOT SAVED: " + data["error"])
     return 0 if ok else 1
 
 
@@ -960,7 +993,7 @@ def apply_cmd(args):
 
 def gmail(args):
     a = ["--days", str(args.days)] + (["--messages", args.messages] if args.messages else []) + \
-        (["--apply"] if args.apply else []) + (["--json"] if args.json else [])
+        (["--apply"] if args.apply else []) + (["--json"] if args.json else []) + [x for w in args.told for x in ("--is", w)]
     code, so, se = tool("gmail_scan.py", *a, timeout=600)
     if se.strip():
         sys.stderr.write(se)
@@ -992,7 +1025,9 @@ def schedule_cmd(args):
     if first and not ctl:
         ctl = {k: (docs.get("cloud") or {}).get(k) or "" for k in RS.SEEN}
         notes.append("NOTE: this list has no settings/cloud_control. Then nobody has set the runner yet, and the standard counts: not paused, a daily "
-                     "run from 07:00 UTC, requests every hour.")
+                     "run at the first full hour of the plan, requests every hour.")
+    if args.start_run or docs is None:
+        ctl = None                                         # a run that is at work asks this: what a start by the clock does is no question any more
     cloud = RS.cloud_plan(ctl, now, sch=sch, own=RS.own_now(now, args.run)) if ctl else None
     data = dict(ok=True, schedule=sch, sources=src, **dec, utc=now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 **(dict(cloud=cloud) if cloud else {}))
@@ -1072,7 +1107,8 @@ def parser():
     p.add_argument("--id"); p.add_argument("--company"); p.add_argument("--timeout", type=float, default=15)
     p = sp("jd", jd, "save the job description"); p.add_argument("url", nargs="?")
     p.add_argument("--company"); p.add_argument("--role"); p.add_argument("--id"); p.add_argument("--from-file")
-    p.add_argument("--whole", action="store_true", help="the file has every sentence of the advert, the advert is this short")
+    p.add_argument("--whole", action="store_true", help="the file has every sentence of the advert, the advert is this short; nothing is left out")
+    p.add_argument("--take", help="the parts of a saved answer that are the advert, by their names in the LEFT OUT lines: description,requirements")
     p = sp("projects", projects, "rank pool projects for a JD"); p.add_argument("jd"); p.add_argument("--check")
     p = sp("build", build, "build the resume .docx"); p.add_argument("md_name"); p.add_argument("code")
     p.add_argument("--keywords"); p.add_argument("--id")
@@ -1107,6 +1143,7 @@ def parser():
     p.add_argument("--worker", metavar="NAME", help="for a client: the name of your claim (tools/batch.py claim; default: APPLYJET_WORKER)")
     p = sp("gmail", gmail, "classify and record employer replies"); p.add_argument("--days", type=int, default=3)
     p.add_argument("--messages"); p.add_argument("--apply", action="store_true")
+    p.add_argument("--is", dest="told", action="append", default=[], metavar="KEY=LABEL[:JOB]", help="what a mail under READ YOURSELF says, and for a mail with ? its job")
     sp("due", due, "follow-ups due")
     return ap
 

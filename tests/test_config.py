@@ -427,7 +427,7 @@ class Keys(Case):
         out = ("writes.json", "data/writes.json", "nora.json", "data.sql", "people.csv", "nora.docx", "nora-2026-12-23.zip", "applyjet.db.bak", "keys.env", ".env",
                "data/private/x.json", "data/applyjet.db", "people.tsv", "data/all.json", "data/people.csv", "data/out.tsv", "data/data.sql",
                "exports/all.json", "exports/x.csv", "exports/all.sql", "clients/nora/data/last_sync.json", "clients/nora/data/applications.json")
-        go, out = (".env.example", "requirements.txt"), (*out, "data/applications.json", "data/last_sync.json")
+        go, out = (".env.example", "requirements.txt"), (*out, "data/mail_read.json", "data/applications.json", "data/last_sync.json")
         ours = ("data/ats_hound_dict.json", "data/scores.csv", "data/schema/candidates.schema.json", "exports/ats_hound_skill.json")
         for name in (*out, *ours, *go):
             open(at("repo", *name.split("/")), "w").close()
@@ -460,6 +460,16 @@ class Files(Case):
             with open(at("jd.txt"), "w", encoding=code) as f:
                 f.write("Sales Manager\nCaf\u00e9")
             self.assertEqual(C.read_file(at("jd.txt")), "Sales Manager\nCaf\u00e9", code)
+
+    def test_a_file_in_another_code(self):
+        """ANSI, UTF-16 without its mark, and a long UTF-8 text with one broken letter: that one does not make the others wrong."""
+        text = "Vertriebsmitarbeiter f\u00fcr K\u00f6ln, 40 \u20ac"
+        for raw, want in ((text.encode("cp1252"), text), (text.encode("utf-16-le"), text), (text.encode("utf-16-be"), text), (f"{text}\r\n{text}".encode(), f"{text}\n{text}"),
+                          ("\u041f\u0440\u043e\u0434\u0430\u0436\u0438 \u0432 \u041a\u0438\u0435\u0432\u0435".encode("utf-16-le"), "\u041f\u0440\u043e\u0434\u0430\u0436\u0438 \u0432 \u041a\u0438\u0435\u0432\u0435"),
+                          (text.encode() + b"\xed\xa0", text + "\ufffd\ufffd"), (b"", "")):
+            with open(at("jd.txt"), "wb") as f:
+                f.write(raw)
+            self.assertEqual(C.read_file(at("jd.txt")), want, raw)
 
     def test_help(self):
         for name in ("humanize_check.py", "ats_hound.py", "pagecount.py", "linkedin_scan.py"):

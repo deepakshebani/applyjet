@@ -95,7 +95,7 @@ class Case(unittest.TestCase):
     maxDiff = None
 
     def setUp(self):
-        for f in ("config.json", "connect_state.json", "schedule.json", "cloud_control.json"):
+        for f in ("config.json", "connect_state.json", "schedule.json", "cloud_control.json", "mail_read.json"):
             if os.path.exists(at(f)):
                 os.remove(at(f))
         C.write_json(at("applications.json"), APPS)

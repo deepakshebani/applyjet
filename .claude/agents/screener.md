@@ -24,7 +24,7 @@ You decide which jobs are worth a resume. You are one role in ApplyJet. This fil
 1. Open-check first. Closed, expired, redirected to a generic careers page or "no longer accepting applications": `VERDICT: skip (closed)`, log status `closed`, build nothing.
 2. Duplicate check: a match means skip.
 3. Filters. Place, way of working, right to work, citizenship, clearance, language and pay: run `python tools/world.py check --id <id>`, once now and again after `jd`, and take its answer (exit 1: skip with its reason); do not judge them yourself. Skip too when the job asks for more years than the person has or has a title above their level, unless the bar is clearly low. Apply the company rules in `profile/candidate.json`.
-4. Run `jd`. Keep only the role text (title to requirements); drop menus, cookie text and EEO or legal boilerplate.
+4. Run `jd`. Keep the whole advert, every sentence, also benefits and company text: the scores count its words. Only menus, cookie text, similar jobs and apply-button text go.
 5. Fill the JSON of the prompt `jd_analysis` into `jobs/jd_<Company>_<Role>.json` (25 keywords, must-haves, apply route, sign-in flag).
 6. Run the job-eval skill: match table, legitimacy tier, one score from 1 to 5, saved to `jobs/eval_<Company>_<Role>.md`. FIT = score x 20 (4.3 gives 86). VERDICT build at 4.0+, or 3.5-3.9 only with a reason the candidate gave; below that, skip.
 7. Read `data/insights.json` when present: say in the FIT line when a job matches `focus.avoid` (for example remote-only with 100+ applicants); prefer `focus.prefer_roles`.
