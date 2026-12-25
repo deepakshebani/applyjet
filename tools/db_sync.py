@@ -5,7 +5,8 @@
   load(store, snap)         import: adds and updates, deletes nothing         load_csv(store, client, collection, file, names)
   dump(store, client)       export: one client or "all", in a shape that read() takes back         csv_text(store, client, collection)
   pull(store, snap)         the dashboard's documents into the database: a three-way merge, field by field
-  push(store)               the writes that the dashboard needs, in batches of 50
+  memory(store, client)     what the dashboard had, in short codes, for a computer that has the files but not this database
+  push(store)               the writes that the dashboard needs, in batches of 50; accepted(store) when it took all of them
   ddl(schema, dialect)      the tables for another database         data_sql(store, client, dialect)   the data for them
   jsonschema(schema, col)   a collection as JSON Schema
 
@@ -19,15 +20,16 @@ import io
 import json
 import os
 import re
+import time
 
 import db
+import ws
 from db import OWNER, DbError, dumps, moment, q, same, stamp
 
 BATCH, BATCH_BYTES, DOC_BYTES = 50, 900_000, 256 * 1024           # what the dashboard's database takes in one call, and in one document
 FEW = 5                                                           # more documents of one list than this do not vanish without a yes
-WRAP = {"id", "path", "data", "version", "updatedAt", "createdAt", "tooLarge", "exists"}
 REMOVE = {"__delete__": True}                                     # how an update of the dashboard's database removes a field
-ANSWERS, GONE = ("workflow", "answers"), "gone"
+ANSWERS, GONE, MISSING = ("workflow", "answers"), "gone", "missing"
 NONE = object()                                                   # "is not there", which is not the same as null
 
 
@@ -44,7 +46,10 @@ class Snapshot:
 
     def __init__(self, schema):
         self.docs, self.whole, self.cut, self.notes, self.cols, self.tracker = {}, set(), set(), [], schema["collections"], False
-        self.about, self.unsure = set(), False
+        self.about, self.unsure, self.maybe = set(), False, {}    # maybe: {collection: the note when only a first page of it is here}
+        self.wrong, self.more, self.pages = [], {}, {}            # wrong: why a file does not have what its name says. more: {collection: the
+        #                                                           file that says there is a next page}. pages: {collection: their numbers}
+        self.at, self.times = None, {}                            # times: {collection: when the oldest file of it was saved}
 
     def known(self, path):
         """True for the place of a collection or a document: applications, settings/schedule, clients/nora/applications."""
@@ -56,21 +61,36 @@ class Snapshot:
         name = name.replace(os.sep, "/").replace("__", "/")
         return next((p for p in (name, re.sub(r"[ ._-]*(page)?[ ._-]*\d+$", "", name)) if self.known(p)), "")
 
+    def placed(self, name):
+        """named() for a file. The number of the page is kept."""
+        base, n = self.named(name), re.search(r"\d+$", name)
+        if base and not base.count("/") % 2:
+            self.pages.setdefault(base, []).append(int(n[0]) if n and len(n[0]) < 4 else 1)      # a longer number is a day or a time
+        return base
+
     def add(self, path, v):
         """One document: the bare fields, or with its time and version as the dashboard's database gives them."""
         at = version = None
-        if isinstance(v, dict) and set(v) <= WRAP and ("data" in v or v.get("tooLarge")):
+        if ws.boxed(v):
             at, version, v = v.get("updatedAt"), v.get("version"), v.get("data")
         if not isinstance(v, dict):
             self.notes.append(f"{path} has no fields: it is too large for a list, or not a document. Read it alone.")
             self.cut.add(path.rpartition("/")[0])
             return
+        self.seen(path.rpartition("/")[0])
+        if isinstance(version, int) and (self.docs.get(path, (0, 0, 0))[2] or 0) > version:
+            return                                                # it changed while the pages were read: the newer copy is here already
         if isinstance(at, (int, float)):
             at = stamp(dt.datetime.fromtimestamp(at / (1000 if at > 1e11 else 1), dt.timezone.utc))
         self.docs[path] = (v, at if moment(at) else None, version if isinstance(version, int) else None)
 
+    def seen(self, col):
+        if self.at is not None:
+            self.times[col] = min(self.at, self.times.get(col, self.at))
+
     def collection(self, path, v, end=True):
         """{id: document} or [document with its id] of one collection. end: these are all documents, or the last ones."""
+        self.seen(path)
         if end:
             self.whole.add(path)
         for id, d in v.items() if isinstance(v, dict) else [(x.get("id") if isinstance(x, dict) else None, x) for x in v]:
@@ -95,6 +115,8 @@ class Snapshot:
     def take(self, v, base=""):
         """Any JSON that holds documents. base: the collection that the name of the file says."""
         if isinstance(v, list) and all(isinstance(x, dict) and isinstance(x.get("path"), str) for x in v):
+            if any("op" in x for x in v):
+                raise DbError("invalid", "These are writes for the dashboard, not its documents.")
             for x in v:
                 self.add(x["path"], x)
         elif isinstance(v, list) and base:
@@ -128,47 +150,74 @@ class Snapshot:
         else:
             raise DbError("invalid", "I can't tell what this file has. Say the collection, such as applications=FILE")
 
-    def file(self, name, base=""):
-        """One file: JSON, or the text that Claude's database tools save (a summary, then one document per line)."""
+    def file(self, name, base=None):
+        """One file: JSON, or the text that Claude's database tools save (a summary, then one document per line). base: the place of what is
+        in it; None: the name of the file says it, "": its name is known and says nothing."""
         try:
             with open(name, encoding="utf-8-sig") as f:
-                text = f.read()
+                text, self.at = f.read(), os.fstat(f.fileno()).st_mtime
         except FileNotFoundError:
             raise DbError("invalid", f"There is no file {name}.") from None
         except (OSError, UnicodeDecodeError) as e:
             raise DbError("invalid", f"{name} can't be read ({e.__class__.__name__}).") from None
-        parts, at, start = [], 0, re.compile(r"^[ \t]*(?=[{\[])", re.M)
-        while m := start.search(text, at):
-            try:
-                v, at = json.JSONDecoder(parse_constant=lambda _: None).raw_decode(text, m.end())
-            except (ValueError, RecursionError):
-                raise DbError("invalid", f"{name} is not whole JSON.") from None
-            parts.append(v)
-        base = base or self.named(os.path.splitext(os.path.basename(name))[0])
-        docs = [v for v in parts if isinstance(v, dict) and set(v) <= WRAP and "id" in v]
-        head = next((v for v in parts if isinstance(v, dict) and v.keys() & {"nextCursor", "count", "documents"} and "app" not in v), None)
-        if head:
-            docs += head.get("documents") or []
-            base = base or self.named(str(head.get("collection") or ""))
+        try:
+            self._file(name, text, self.placed(os.path.splitext(os.path.basename(name))[0]) if base is None else base)
+        finally:
+            self.at = None
+
+    def _file(self, name, text, base):
+        try:
+            parts = ws.saved(text)
+        except ValueError as e:
+            raise DbError("invalid", f"{name} is not whole JSON: {e}. Save it again, as the database tool gives it.") from None
+        if said := next(filter(None, map(ws.refusal, parts)), ""):
+            raise DbError("invalid", f"{name} has an error instead of the documents: {said}")
+        about = [v for v in parts if isinstance(v, dict) and "exists" in v and "data" not in v]       # what db_get says about one document
+        parts = [v for v in parts if v not in about]
+        docs = [v for v in parts if isinstance(v, dict) and "id" in v and (set(v) <= ws.AROUND or ws.boxed(v))]
         self.tracker = False
         if base.count("/") % 2:                                   # one document: applications/acme-sdr.json
-            return self.add(base, docs[0] if docs else parts[0] if parts else None)
-        if not docs and not head:
+            one = docs or parts
+            if len(one) != 1 or not isinstance(one[0], dict):
+                raise DbError("invalid", f"{name} should have one document, but it has {len(one) if len(one) > 1 else 'none'}.")
+            around = {k: v for x in about for k, v in x.items() if k in ("version", "updatedAt")}
+            return self.add(base, one[0] if docs or not around else {"id": "", **around, "data": one[0]})
+        heads = [v for v in parts if isinstance(v, dict) and v.keys() & {"nextCursor", "count", "documents"} and "app" not in v and v not in docs]
+        said = next((str(h["collection"]).strip("/") for h in heads if h.get("collection")), "")
+        if base and self.known(said) and said != base:
+            raise DbError("invalid", f"{name} should have the documents of {base}, but it has those of {said}.")
+        base = base or self.named(said)
+        docs = [d for h in heads for d in h.get("documents") or h.get("docs") or []] + docs
+        if not docs and not heads:
             if len(parts) != 1:
                 raise DbError("invalid", f"{name} has no documents.")
             first, v = not self.docs, parts[0]
+            self.fits(name, base, list(v.values()) if isinstance(v, dict) and "app" not in v and not any("/" in k for k in v) else v)
             self.take(v, base)
             self.tracker = first and isinstance(v, dict) and list(self.docs) == [f"applications/{id}" for id in v]
             return None
         if not base:
             raise DbError("invalid", f"{name} does not say which collection it is. Say it, such as applications={name}")
-        if head and isinstance(head.get("count"), int) and head["count"] > len(docs):
-            self.notes.append(f"{name} has only {len(docs)} of {head['count']} documents.")
+        self.fits(name, base, docs)
+        count = sum(h["count"] for h in heads if isinstance(h.get("count"), int))
+        if count > len(docs):
+            self.notes.append(f"{name} has only {len(docs)} of {count} documents.")
+            self.wrong.append(self.notes[-1])
             self.cut.add(base)
-        full = not head and len(docs) % 50 == 0                   # 100 documents and no summary: there may be a second page
-        if full:
-            self.notes.append(f"{name} may be only the first page of {base}. So nothing counts as deleted there.")
-        return self.collection(base, docs, end=not full and not (head or {}).get("nextCursor"))
+        full, more = not heads and len(docs) % 50 == 0, bool(heads and heads[-1].get("nextCursor"))
+        if full:                                                  # 100 documents and no summary: there may be a second page
+            self.maybe[base] = f"{name} may be only the first page of {base}. So nothing counts as deleted there."
+        if more:
+            self.more[base] = f"{name} says that {base} has a next page, but it is not here."
+        return self.collection(base, docs, end=not full and not more)
+
+    def fits(self, name, base, docs):
+        """Refuses a list whose documents can't be those of its collection: another one was saved under this name."""
+        col = base.rpartition("/")[2]
+        must = [k for k, f in self.cols[col]["fields"].items() if f.get("required")] if base == "clients" or col != "clients" and base else []
+        docs = [_map(d.get("data")) or d for d in docs if isinstance(d, dict) and not d.get("tooLarge")] if isinstance(docs, list) else []
+        if must and docs and not any(k in d for d in docs for k in must):
+            raise DbError("invalid", f"{name} should have the documents of {base}, but none of them has {' or '.join(must)}.")
 
 
 def read(sources, schema=None):
@@ -190,16 +239,25 @@ def read(sources, schema=None):
                 for f in sorted(files):
                     stem, kind = os.path.splitext(os.path.relpath(os.path.join(folder, f), src))
                     if kind.lower() in (".json", ".jsonl", ".ndjson", ".txt"):
+                        base, short = snap.placed(stem), stem.replace(os.sep, "/")
+                        lost = not base and "/" in short and snap.named(short.rpartition("/")[2])
+                        if lost:
+                            snap.wrong.append(f"{short}{kind} is not a place of ApplyJet: give the folder that has the lists. Those of a client are in "
+                                              "clients/<id>/ there.")
                         try:
-                            snap.file(os.path.join(folder, f), snap.named(stem))
+                            snap.file(os.path.join(folder, f), base)
                         except DbError as e:
                             snap.notes.append(f"{f} was left out. {e}")
+                            snap.wrong += [str(e)] if base else []
             snap.tracker = False
         else:
             snap.file(str(src))
+    snap.wrong += [note for col, note in snap.more.items() if col not in snap.whole]
+    snap.wrong += [f"A page of {col} is missing: number {max(n)} is here, but only {len(n)} in all." for col, n in snap.pages.items() if max(n) > len(n)]
     snap.whole -= snap.cut
+    snap.notes += [note for col, note in snap.maybe.items() if col not in snap.whole]
     if not snap.docs and not snap.whole:
-        raise DbError("invalid", " ".join(["There is nothing to read here.", *snap.notes]))
+        raise DbError("invalid", " ".join(["There is nothing to read here.", *(snap.wrong or snap.notes), "Nothing was changed."]))
     return snap
 
 
@@ -343,7 +401,6 @@ def times(data, at=None):
 # ------------------------------------------------------------------ import and export --
 def _owner(store):
     """What is known about the owner: his profile and record in the database, and profile/candidate.json."""
-    import ws
     r = store.client(OWNER) or {}
     known = [_map(store.get(OWNER, "config", "profile")), {} if r.get("name") == db.BLANK["name"] else r]
     try:
@@ -367,7 +424,6 @@ def whose(store, snap, client=None, pulled=False):
             raise DbError("invalid", f"This file calls itself a backup of everything, but it is about {c.get('name')} ({c['id']}): it was "
                                      "saved while they were open in the dashboard. Nothing was changed. Save it there once more.")
     if snap.unsure:
-        import ws
         his, again = ws.same_person(mine, *_owner(store)), "Nothing was changed. Save it again in the dashboard: a new copy says whose it is."
         if his is False:
             raise DbError("invalid", f"This file does not say whose it is, and its profile ({mine.get('name') or 'without a name'}) is not the one "
@@ -589,8 +645,9 @@ def _save_line(store, client, col, spec, cells, actor, say):
 def _links(store, base="base"):
     """What we know about the documents of the dashboard: {(client, collection, id): row}. base: what it had at the last pull.
     sent: what the last push asked it to write and no pull has seen yet ("null": to delete it). version: for its next write.
-    digest "gone" at a client: the record was deleted in the dashboard. raw: a short code of the document as it was read. A pull asks only
-    whether there is a base, because all of them together can be large."""
+    digest "gone" at a client: the record was deleted in the dashboard; "missing": one of many documents that the last pull did not find
+    there. raw: a short code of the document as it was read. A pull asks only whether there is a base, because all of them together can be
+    large."""
     return {(r["client_id"], r["collection"], r["doc_id"]): r for r in store._rows(
         f"SELECT client_id, collection, doc_id, digest, sent, version, raw, {base} base FROM remote WHERE conn='dashboard'")}
 
@@ -606,21 +663,112 @@ def _forget(c, cid, col, id):
 
 
 def _arrived(base, sent, theirs):
-    """Did the writes of the last push arrive? They go all or none, so one field that shows our new value is enough."""
-    if sent is None or base is None:
-        return sent is not None
-    return any(same(theirs.get(k, NONE), sent.get(k, NONE)) and not same(sent.get(k, NONE), base.get(k, NONE)) for k in {**base, **sent})
+    """Did the writes of the last push arrive, when nobody has said so (see accepted)? They go all or none: one field that shows our new
+    value says yes, but not when another one still has its old value (or is not there yet). Then a person has set the same value by hand, or
+    only an earlier push arrived. In doubt it is no: the value of the run is sent again, and nothing is lost."""
+    new = [k for k in {**base, **sent} if not same(sent.get(k, NONE), base.get(k, NONE))]
+    ours, old = (any(same(theirs.get(k, NONE), x.get(k, NONE)) for k in new) for x in (sent, base))
+    return ours and not old
 
 
-def pull(store, snap, deletes=False, actor="dashboard"):
+def _code(v):
+    """The short code of a value, or the one it stands for (see remember)."""
+    return v["__code__"] if isinstance(v, dict) and set(v) == {"__code__"} else db.digest(v)
+
+
+def memory(store, cid):
+    """What the dashboard had of a client's applications the last time, for a computer that gets only the files: {"applications": {id: {field: a
+    short code of the value}}, "versions": {id: number}, "sent": the codes of what the last push asked it to write when nobody has said that it
+    took it, or null for a job that was removed here}. It is kept beside data/applications.json (clients.note). See remember."""
+    out, here = {"applications": {}, "versions": {}, "sent": {}}, {r[0] for r in store._rows("SELECT id FROM applications WHERE client_id=?", (cid,))}
+    for r in store._rows("SELECT doc_id, base, sent, version FROM remote WHERE conn='dashboard' AND client_id=? AND collection='applications' "
+                         "ORDER BY doc_id", (cid,)):
+        id, base, sent = r["doc_id"], *(json.loads(r[k] or "null") for k in ("base", "sent"))
+        for part, doc in (("applications", base), ("sent", sent if id in here else None)):
+            if doc is not None:
+                out[part][id] = {k: _code(doc[k]) for k in sorted(doc)}
+        if r["version"]:
+            out["versions"][id] = r["version"]
+        if id not in here:
+            out["sent"][id] = None
+    wait = _waiting(store).get(cid, {})
+    return {part: {**_map(wait.get(part)), **docs} for part, docs in out.items()}
+
+
+def _waiting(store):
+    """{client: {"ids": [...], and what memory() said about them}}: applications of the files whose page of the dashboard's list nobody has
+    read yet. Whether they are there, and what changed, is seen when it comes."""
+    return json.loads(store._meta("waiting") or "{}")
+
+
+def _keep(c, key, value):
+    c.execute("INSERT INTO meta VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+
+
+def remember(store, snap, cid, rows, known, actor="file"):
+    """For a new database beside files that are not new. The cloud routine starts like that each time: with a fresh copy of the repo and
+    without the database. rows: data/applications.json, known: memory() of the computer that saved it. The applications go into the
+    database, and the copy of the last time is made again from the codes: a value that still has its code on one of the two sides is the
+    value of that time. After that a pull sees who changed what, and which job was deleted on the phone or removed here. A value that was
+    changed on both sides since then is not known any more: like every such value it goes by the time."""
+    wait = _waiting(store)
+    if cid not in wait and store._one("SELECT 1 FROM remote WHERE conn='dashboard' AND client_id=? AND collection='applications'", (cid,)):
+        return
+    known, top = _map(wait.get(cid, known)), path_of(store, cid, "applications", "x").rpartition("/")[0]
+    had = {part: _map(known.get(part)) for part in ("applications", "versions", "sent")}
+    ids = {**rows, **dict.fromkeys(wait.get(cid, {}).get("ids", ())), **had["applications"], **had["sent"]}
+    there = {id: snap.docs.get(f"{top}/{id}") for id in ids}
+    later = [id for id, d in there.items() if not d and top not in snap.whole]
+
+    def then(part, id, *docs):
+        codes = had[part].get(id)
+        return None if not isinstance(codes, dict) else dumps(
+            {k: next((d[k] for d in docs if k in d and db.digest(d[k]) == code), {"__code__": code}) for k, code in codes.items()})
+
+    def when(id):
+        """When a row was changed that does not say it: not after the dashboard, and long ago while that is not known."""
+        d, day = there[id], rows[id].get("date")
+        return (d[1] or d[0].get("updated")) if d else (day if moment(day) else "2000-01-01") if id in later else None
+
+    with store.batch() as c:
+        if not store.remote(cid, "file", "applications", ""):
+            late = {id: when(id) for id, row in rows.items() if not moment(row.get("updated"))}
+            store.save_applications_file(cid, {id: {**row, **({"updated": late[id]} if late.get(id) else {})} for id, row in rows.items()}, actor)
+        for id, d in there.items():
+            mine, theirs = store.get(cid, "applications", id), theirs_of(store, "applications", id, d[0]) if d else {}
+            base, sent = (then(part, id, store.fields("applications", mine), theirs) for part in ("applications", "sent"))
+            removed = not mine and id in had["sent"] and had["sent"][id] is None
+            if id not in later and (base or sent) and (mine or removed):
+                version = had["versions"].get(id)
+                store._link(cid, "dashboard", "applications", id, remote_id=f"{top}/{id}", base=base, sent=sent,
+                            version=version if isinstance(version, int) else None)
+        wait.pop(cid, None)
+        if later:
+            wait[cid] = {"ids": later, **{part: {id: x[id] for id in later if id in x} for part, x in had.items()}}
+        _keep(c, "waiting", dumps(wait))
+
+
+def pull(store, snap, deletes=False, actor="dashboard", files=None):
     """The dashboard's documents into the database. Every field is compared with the copy of the last time: changed on one side, that
     value; changed on both sides, the newer one, and the other value is kept in the change feed (action conflict). A document that is
     gone in the dashboard goes here too when its list was read to the end and nobody changed it here; more than 5 of one list only with
     deletes=True. A client who is gone there is paused here; one who is there again can be resumed. An email address or a
     phone number that another client has is not taken over. A document that is the same as at the last pull is passed over, and a long pull
     is saved in parts, so that others can write in between; one that was stopped goes on where it was when it runs again.
+    files: {client: (rows, known)} for a database that has not seen the dashboard yet (see remember).
+    A list that is here only in part, or that is older than the last writes that the dashboard took, changes nothing (DbError).
     Returns {"read", "created", "updated", "same", "deleted", "conflicts": [...], "notes": [...]}."""
     whose(store, snap, pulled=True)
+    if snap.wrong:                                                # half a list would hide changes from the phone, and seem to have deletions
+        raise DbError("invalid", f"{' '.join(snap.wrong[:4])} Save the lists again, as the database tool gives them. Nothing was changed.")
+    took = json.loads(store._meta("accepted") or "{}")
+    if old := sorted(col for col, at in snap.times.items() if at < took.get(col, 0) - .02):       # .02: file systems count time in steps
+        raise DbError("invalid", f"This list was saved before the last writes to the dashboard: {', '.join(old[:4])}. What is new since then "
+                                 "would seem to be deleted there. Save the lists again, then pull. Nothing was changed.")
+    before = store._meta("pulled")
+    last = {cid: before or _map(known).get("at") for cid, (_, known) in (files or {}).items()}          # when we saw the dashboard before this
+    for cid, (rows, known) in (files or {}).items():
+        remember(store, snap, cid, rows, known)
     out = {"read": len(snap.docs), "created": 0, "updated": 0, "same": 0, "deleted": 0, "conflicts": [], "notes": list(snap.notes)}
     with store.batch() as c:
         links, here = _links(store, "base IS NOT NULL"), set(store._ids())
@@ -640,7 +788,7 @@ def pull(store, snap, deletes=False, actor="dashboard"):
                 cid, col, id = key = place(store, path, data)
                 link = links.get(key)
                 old = link and link["raw"] == raw and link["base"] and link["sent"] is None and link["version"] == version
-                old = old and link["digest"] != GONE and cid in here and key[1:] != ANSWERS
+                old = old and not link["digest"] and cid in here and key[1:] != ANSWERS
                 theirs = None if old else theirs_of(store, col, id, data)
             except DbError as e:
                 out["notes"].append(f"{path} was left out. {e}")
@@ -663,15 +811,19 @@ def pull(store, snap, deletes=False, actor="dashboard"):
                     _forget(c, r[0], col, id)
                     links.pop((r[0], col, id), None)
             base, sent = (_base(store, key), json.loads(link["sent"] or "null")) if link else (None, None)
+            if link and version and version == (link["version"] or 0) - (sent is None) and not _after(at, last.get(cid, before)):
+                base, sent = theirs, None                         # as it was before our last writes: they did not arrive, whatever was said (see
+                #                                                   accepted). But one written after that was deleted and put back: it counts again from 1
             (mine, updated), new = mine_of(store, cid, col, id), theirs
             if mine is None and link:
-                if base is None or theirs in (base, sent):        # deleted here; push deletes it there (again)
+                if base is None or same(theirs, base) or same(theirs, sent):       # deleted here; push deletes it there (again)
                     store._link(cid, "dashboard", col, id, sent=None, version=version)
                     continue
                 clash(key, {}, "deleted here, but changed in the dashboard after that: it is back")
             elif mine is not None:
                 side = newer(updated, at, data)
-                new, lost = merge((sent if _arrived(base, sent, theirs) else base) or {}, mine, theirs, side, store.cols[col]["fields"])
+                base = sent if sent is not None and _arrived(base or {}, sent, theirs) else base or {}
+                new, lost = merge(base, mine, theirs, side, store.cols[col]["fields"])
                 if lost:
                     clash(key, lost, f"changed on both sides, the {'dashboard' if side == 'theirs' else 'database'} was newer")
             if col == "clients":
@@ -679,15 +831,22 @@ def pull(store, snap, deletes=False, actor="dashboard"):
                 if link and link["digest"] == GONE:
                     out["notes"].append(f"{cid} is in the dashboard again. Here they are {(mine or new).get('status')}. To go on working for them: "
                                         f"python tools/clients.py resume {cid}")
-            state = "same" if new == mine else save(store, cid, col, id, new, actor, times(data, at) if new == theirs else {})
+            state = "same" if same(new, mine) else save(store, cid, col, id, new, actor, times(data, at) if same(new, theirs) else {})
             out[state] += 1
             here.add(cid)
             store._link(cid, "dashboard", col, id, remote_id=path, base=dumps(theirs), sent=None, version=version, digest=None, raw=raw)
         out["notes"] += _one_person(store, c, contact, actor)
         _gone(store, c, snap, links, seen, here, ended, deletes, actor, out, clash)
         out["notes"] += [f"{k} documents of '{cid}' were left out: the client has no record (clients/{cid})." for cid, k in unknown.items()]
-        c.execute("INSERT INTO meta VALUES ('pulled', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (db.now(),))
+        _keep(c, "pulled", db.now())
+        c.execute("DELETE FROM meta WHERE key='open'")
     return out
+
+
+def _after(a, b):
+    """Is time a later than time b? No when one of them is not known, or has no zone."""
+    a, b = moment(a), moment(b)
+    return bool(a and b and a.tzinfo and b.tzinfo and a > b)
 
 
 def _one_person(store, c, contact, actor):
@@ -739,7 +898,7 @@ def _gone(store, c, snap, links, seen, here, ended, deletes, actor, out, clash):
             mine = mine_of(store, *key)[0]
             if mine is None or not link["base"]:                  # deleted on both sides, or our new document never arrived: send it again
                 _forget(c, *key)
-            elif mine in (_base(store, key), json.loads(link["sent"] or "null")):
+            elif same(mine, _base(store, key)) or same(mine, json.loads(link["sent"] or "null")):
                 gone.setdefault(top, []).append(key)
             else:
                 _forget(c, *key)
@@ -749,8 +908,11 @@ def _gone(store, c, snap, links, seen, here, ended, deletes, actor, out, clash):
     out["notes"] += [f"Whether {n} writes to {top} arrived can't be seen: that list was not in the files." for top, n in unread.items()]
     for top, keys in gone.items():
         if len(keys) > FEW and not deletes:
-            out["notes"].append(f"{len(keys)} documents of {top} are not in the dashboard any more. Here nothing was deleted. If they were "
-                                "really deleted there: pull again with --deletes")
+            out["notes"].append(f"{len(keys)} documents of {top} are not in the dashboard any more: {', '.join(k[2] for k in keys[:20])}"
+                                f"{' ...' if keys[20:] else ''}. Here nothing was deleted. Is a page of the list missing? Then save all of it again. "
+                                "Only when a person says that they deleted them there: pull with --deletes")
+            for key in keys:
+                store._link(key[0], "dashboard", *key[1:], digest=MISSING)
             continue
         for key in keys:
             if key[1:] == ANSWERS:
@@ -784,12 +946,17 @@ def save_stats(store, actor="stats"):
 
 def push(store, again=None, write=None):
     """The writes that bring the dashboard up to date, as ([[{"op", "path", "data", "ifVersion"}, ... up to 50], ...], notes). A second push
-    lists nothing again; whether the writes arrived is seen at the next pull, and what did not arrive is listed again after it.
+    is refused until accepted() or a pull: it would list only what is new since then, in the place of writes that perhaps nobody has sent.
+    Whether they arrived is seen at the next pull, and what did not arrive is listed again after it.
     ifVersion: the version of the last pull; the dashboard then refuses to write over something newer.
     again: a client (or "all") whose documents are all sent once more.
-    write: called with the batches; when it fails nothing counts as sent."""
+    write: called with the batches, returns where they are; when it fails nothing counts as sent."""
     if not store._meta("pulled"):
         raise DbError("invalid", "Pull first, so that ApplyJet knows what the dashboard has: python tools/db.py pull FILE")
+    if not again and (place := store._meta("open")):
+        raise DbError("invalid", f"The writes of the last push are still open: {place}. Nothing new was made ready, and they are as they were. Not sent "
+                                 "yet? Send them. The dashboard took all of them? Then python tools/db.py push --done, and push again when there is "
+                                 "more. One was refused? Save the dashboard's lists again, pull, then push.")
     ops, notes, blind = [], [], 0
     with store.batch() as c:
         if again:
@@ -799,8 +966,9 @@ def push(store, again=None, write=None):
         for r in store._rows("SELECT DISTINCT client_id FROM answers "
                              "WHERE client_id NOT IN (SELECT client_id FROM workflow WHERE id='answers')"):
             store._put(c, r[0], *ANSWERS, {"title": "Standard answers", "order": 90}, "push", strict=False)     # the document around them
-        links = _links(store)
+        links, missing = _links(store), 0
         away = {k[0] for k, link in links.items() if link["digest"] == GONE} - {OWNER}
+        wait = {(cid, "applications", id) for cid, x in _waiting(store).items() for id in x["ids"]}
 
         def op(key, link, kind, known, **data):
             nonlocal blind
@@ -815,12 +983,15 @@ def push(store, again=None, write=None):
                 doc = store._doc(col, r)
                 key = cid, _, id = (doc["id"] if col == "clients" else r["client_id"], col, doc["id"])
                 link = links.pop(key, None)
-                if cid in away or key == (OWNER, "clients", OWNER):         # the owner is no client in the dashboard
+                if cid in away or key in wait or key == (OWNER, "clients", OWNER):         # the owner is no client in the dashboard
                     continue
                 mine = mine_of(store, *key)[0] if key[1:] == ANSWERS else store.fields(col, doc)
                 known = json.loads(link["sent"] or link["base"] or "null") if link else None
                 change = dict(mine) if known is None else _change(known, mine)
                 if known is not None and not change:
+                    continue
+                if link and link["digest"] == MISSING:            # an update of what is not there: the dashboard would refuse the whole batch
+                    missing += 1
                     continue
                 if key[1:] == ANSWERS and "items" in change:
                     change["items"] = listed(mine["items"])
@@ -839,9 +1010,14 @@ def push(store, again=None, write=None):
             if link["sent"] != "null" and key[0] not in away and key[1] in store.cols:
                 op(key, link, "delete", True)
                 store._link(key[0], "dashboard", *key[1:], sent="null")
+        if wait:
+            notes.append(f"{len(wait)} applications wait for the rest of the dashboard's list and were not sent. Save all pages of it, pull, then "
+                         "push.")
+        if missing:
+            notes.append(f"{missing} documents were changed here, but the last pull did not find them in the dashboard. They were not sent.")
         if blind:
             notes.append(f"For {blind} of the writes the version of the document is not known (it was sent before and not read again, or "
-                         "it came from a backup file). When the dashboard refuses them: pull again, then push.")
+                         "it came from a backup file). When the dashboard refuses them: save its lists again, pull, then push.")
         batches, size = [], BATCH_BYTES
         ops.sort(key=lambda o: (o["op"] == "delete", _records_first(o["path"])[0] ^ (o["op"] == "delete"), o["path"]))
         for one in ops:                                           # a client's record first, when it is deleted last
@@ -851,9 +1027,25 @@ def push(store, again=None, write=None):
                 size = 0
             batches[-1].append(one)
             size += n
-        if write:
-            write(batches)
+        place = write(batches) if write else None
+        if ops:
+            _keep(c, "open", place or "the list that this gave back")
     return batches, notes
+
+
+def accepted(store):
+    """The dashboard took all writes of the last push. So it has now what we sent, and each version is one higher: a value that a person puts
+    back there after that counts as a change, and a new document that a later pull does not find was deleted there. The time is kept too: in a
+    list that was saved before it the new documents are missing as well, so a pull refuses such a list. Returns how many writes there were."""
+    with store.batch() as c:
+        keys = [(r[0], r[1], r[2]) for r in c.execute("SELECT client_id, collection, doc_id FROM remote WHERE conn='dashboard' AND sent IS NOT NULL")]
+        c.execute("DELETE FROM remote WHERE conn='dashboard' AND sent='null' AND client_id IN (SELECT id FROM clients)")
+        c.execute("UPDATE remote SET version=CASE WHEN base IS NULL THEN 1 ELSE version+1 END, base=sent, sent=NULL, raw=NULL "
+                  "WHERE conn='dashboard' AND sent<>'null'")
+        took = {**json.loads(store._meta("accepted") or "{}"), **{path_of(store, *k).rpartition("/")[0]: time.time() for k in keys}}
+        _keep(c, "accepted", json.dumps(took))
+        c.execute("DELETE FROM meta WHERE key='open'")
+    return len(keys)
 
 
 # ------------------------------------------------------------------ other databases ----

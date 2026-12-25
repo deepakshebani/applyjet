@@ -57,17 +57,20 @@ A change made while a run is working counts from the next run on. A change made 
 
 ## How the results come back
 
-A run writes to `data/applications.json` and the files. Claude copies the changes to the dashboard: single documents with its database tool, or everything together with `python tools/db.py pull`, `python tools/batch.py run --step sync` and `python tools/db.py push` ([database.md](database.md), part "The dashboard"). Another AI, or a run that may not write there, leaves the list for the next one (`python tools/dash_queue.py list`).
+A run writes to `data/applications.json` and the files. Claude copies the changes to the dashboard: single documents with its database tool, or everything together with `python tools/db.py pull`, `python tools/batch.py run --step sync`, `python tools/db.py push`, the writes and `python tools/db.py push --done` ([database.md](database.md), part "The dashboard"). `data/last_sync.json` notes what the dashboard has after that, for a run that starts without the database. Another AI, or a run that may not write there, leaves the list for the next one (`python tools/dash_queue.py list`).
 
 ## When the cloud runner starts
 
-This is the one place for this rule; `tools/run_schedule.py` (`cloud_plan`) carries it out. The runner starts at each full hour from 8:00 to 22:00 (the clock of the cloud task) and looks at `settings/cloud_control`:
+This is the one place for this rule; `tools/run_schedule.py` (`cloud_plan`) carries it out. The runner starts at each full hour from 8:00 to 22:00 (the clock of the cloud task) and looks at `settings/cloud_control`, and at `settings/cloud`, where the last run wrote:
 
+0. **Another run is still at work**: nothing. A run writes `running_since` when it begins and takes it away at its end. After 3 hours it counts as stopped: the next start goes on with the rules below, and the page shows a problem.
 1. **Run now** was pressed: it does that, also when paused, and clears the wish.
-2. **The daily run**: the first start at or after `daily_hour_utc`, once a day (UTC), not while paused. The dashboard works this hour out from your first time slot. Missing means 7. **`-1` or not an hour means: no daily run.**
-3. **Otherwise it only reads your requests**: every hour (`check_every` 1), every second hour (2) or together with the daily run (0).
+2. **The daily run**: the first start at or after the first time slot of your plan, once a day (UTC), not while paused (by the button, or until a day). The dashboard saves this hour as `daily_hour_utc`. The tool works it out again each time, because the clocks change; without a time slot the saved hour counts, and missing means 7. **`-1` or not an hour means: no daily run.**
+3. **Otherwise it only reads your requests**: every hour (`check_every` 1), every second hour (2) or together with the daily run (0; without a daily run at the first start of the day).
 
-`settings/schedule` still decides whether job work is allowed at that moment. On a day off a run reads mail and requests and applies for nothing.
+`settings/schedule` still decides whether job work is allowed at that moment. On a day off a run reads the mail and writes the reports, and applies for nothing. What you asked for yourself (**Run now**, a request) is done all the same, at most the jobs of one run.
+
+`python tools/applyjet.py schedule --from-json <the list settings>` prints the answer in the line `THIS START`, and under it the writes for the dashboard, ready-made: the time from the clock, the date of the daily run, `run_now` back to null. A run that runs the command a second time names itself, `--run <time>` as the first answer said, and reads `go on`. When it forgets that, the tool knows it for 45 minutes by the folder it works in; after that it says how to go on, because on a computer that stays the next start works in the same folder. Each write names the version that was read. So when two starts come together, or the person changes a switch at that moment, the dashboard refuses the second write instead of losing one. A run that was stopped is not repeated by itself on the same day. **Run now** repeats it.
 
 ## How a client's run is different
 

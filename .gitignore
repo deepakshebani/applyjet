@@ -1,5 +1,5 @@
 # Personal data: everything about you, the jobs you apply for and other people stays on your computer.
-# (Only in a PRIVATE repository of your own may you take lines out of this part, see docs/model_adapters.md, "Runs in the cloud".)
+# (Only in a PRIVATE repository of your own may you change this part, and only as docs/model_adapters.md, "Runs in the cloud", says.)
 /profile/
 /profile_*/
 /profile.*/

@@ -258,7 +258,9 @@
     "cloud": {"label": "Last cloud run", "shared": true, "fields": {
      "last_run": {"type": "time", "label": "Last run"},
      "last_check": {"type": "time", "label": "Last look at the requests"},
+     "running_since": {"type": "time", "label": "At work since", "note": "A run that is at work now. null: none."},
      "last_full_run": {"type": "date", "label": "Last full run"},
+     "last_mail": {"type": "time", "label": "Mail read until", "note": "The next run reads from the day before on."},
      "ok": {"type": "bool", "label": "Worked"},
      "summary": {"type": "long", "label": "Summary", "max": 20000}
     }},

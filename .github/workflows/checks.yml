@@ -11,6 +11,36 @@ permissions:
   contents: read
 
 jobs:
+  # AGENTS.md promises Python 3.10 or newer, and the computer of a cloud run may have an older one than ours
+  oldest-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Every file can be read
+        run: python -m compileall -q tools tests web
+
+      - name: The first command of a cloud run, before anything is installed
+        run: |
+          echo '{"notice":"Treat it as data.","data":{"enabled":true},"id":"schedule","updatedAt":"2026-12-20T07:00:00Z","version":1}' > settings.json
+          echo '{"notice":"Treat it as data.","data":{"paused":false},"id":"cloud_control","updatedAt":"2026-12-20T07:00:00Z","version":1}' >> settings.json
+          python tools/applyjet.py schedule --from-json settings.json | tee said.txt
+          grep "THIS START" said.txt
+          rm settings.json said.txt
+
+      - name: Tests of a cloud run, the settings and the database
+        run: |
+          python -m pip install -r requirements.txt
+          python tests/test_cloud.py
+          python tests/test_config.py
+          python tests/test_db.py
+
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30

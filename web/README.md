@@ -10,6 +10,7 @@ python web/test/arrange.py       tests rearranging with a real mouse and a real 
 python web/test/clients.py       does every client stay apart? --part apart, manage or other
 python web/test/tidy.py          Tidy up: nothing wrong is joined, Undo brings everything back
 python web/test/help.py          the small i beside a title: which screens have one, is every guide short, does it close
+python web/test/runner.py        what the page says about the cloud runner: at work, paused, stopped, silent
 python web/test/where.py         places anywhere: Schedule, Find jobs, a client, an older page. --part plan, pick, old, client, find, hits or words
 python web/test/rights.py        right to work, places in Applications, paper by country. --part list, old, private, client, apps, place or paper
 python web/test/place_parity.py  places mean the same here and in tools/world.py (--more 5000 --seed 3 for other texts)

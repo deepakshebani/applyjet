@@ -83,6 +83,7 @@ async function put(plan){const was=[raw,base],doc={...(raw||{}),...plan,updated:
   try{await dbAnswer(ref.set(clone(doc)),listen);return null}catch(e){if(raw&&raw.updated===doc.updated){[raw,base]=was;tell()}return e}}
 /* the runner's daily run starts with the first time of the plan. -1 = the plan is off */
 function daily(S){if(!S.enabled)return -1;const u=upcoming(1,S)[0],l=S.slots.map(s=>({a:mins(s.start),h:starts(s)})).sort((x,y)=>x.a-y.a),f=l.find(x=>x.h.length);return dubHourUTC(hhmm(f?f.h[0]:l[0].a),u&&u.date)}
+window.ajDaily=()=>clientId?ctlNow().daily_hour_utc:daily(eff());
 /* the runner has one clock, and it follows the owner: the plan of a client only says what is done for them */
 async function setDaily(){if(clientId)return;const h=daily(eff());if(!cloudCtl||cloudCtl.daily_hour_utc!==h)await saveCtl({daily_hour_utc:h})}
 /* nothing is saved while a day or a time is wrong; a change in another group says what to fix first */

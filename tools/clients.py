@@ -26,6 +26,7 @@ ONLY = os.environ.get("APPLYJET_CLIENT") or "me"  # a program that works for one
                                                   # which can change it (tools/config.py)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import db  # noqa: E402
+import db_sync  # noqa: E402
 import profile as P  # noqa: E402  tools/profile.py
 import run_schedule as RS  # noqa: E402
 import world  # noqa: E402
@@ -245,9 +246,15 @@ def sync(s, cid):
         mine = _applications(cid)
         n = s.save_applications_file(cid, mine, ACTOR)
         both = {k: _kept(mine.get(k), x) for k, x in s.applications_file(cid).items()}
-        if both != mine:
+        # a status from the phone: the dashboard never writes stage, so it is worked out again here
+        moved = [k for k, x in both.items() if x.get("stage") and x.get("status") != (mine.get(k) or {}).get("status")]
+        if moved:
+            for k in moved:
+                both[k]["stage"] = tracker.stage_of(both[k], k)[0]
+            s.save_applications_file(cid, both, ACTOR)
+        if not db.same(both, mine):
             tracker.save(both, ws.path(APPS, cid=cid))  # when this fails, nothing is changed in the database either
-    n["notes"] = []
+        n["notes"] = [x for x in (note(s, cid),) if x]
     for part in (_sync_schedule, _sync_config, _from_dashboard, _sync_stats):
         try:
             with s.batch():
@@ -261,9 +268,65 @@ def _kept(old, new):
     """A row of the file stays as it is when the database says the same ("" is no value there, and a time may be a day)."""
     def bare(x):
         return {k: v for k, v in x.items() if v not in (None, "") and k not in ("created", "updated")}
-    if old and bare(old) == bare(new):
+    if old and db.same(bare(old), bare(new)):
         return old
     return {**({"created": old["created"]} if old and old.get("created") else {}), **new}
+
+
+def _beside(cid):
+    """data/last_sync.json, beside the applications: what the dashboard had at the last exchange (db_sync.memory)."""
+    return os.path.join(os.path.dirname(ws.path(APPS, cid=cid)), "last_sync.json")
+
+
+def files(s, snap):
+    """What the folders know, for a pull into a database that is new: {client: (their applications, what the dashboard had the last time)}.
+    A client who is in the dashboard and has a folder here is entered first. A broken file stops nothing here: the sync names it."""
+    out = {}
+    for cid in (ws.ME, *ws.ids()):
+        if s.client(cid) or f"clients/{cid}" in snap.docs:
+            with contextlib.suppress(ws.WsError, db.DbError):
+                _enter_last(s, cid, snap)
+                enter(s, cid)
+                out[cid] = _applications(cid), {}
+                out[cid] = out[cid][0], ws.read_json(_beside(cid), {})
+    return out
+
+
+def _enter_last(s, cid, snap):
+    """A client who has a folder here and a record in the dashboard, and whom this database does not know. The record that was changed last
+    counts as a whole, not field by field: a consent that is missing in it was taken back, and a pause holds. Email and phone from the
+    dashboard are left to the pull, which looks whether another client has them already."""
+    data, at, _ = snap.docs.get(f"clients/{cid}") or ({}, None, None)
+    if s.client(cid) or not data:
+        return
+    here, theirs = ws.record(cid), db_sync.theirs_of(s, "clients", cid, data)
+    if here.get("broken") or db_sync.newer(here.get("updated"), at, data) == "theirs":
+        db_sync.save(s, cid, "clients", cid, {k: v for k, v in theirs.items() if k not in ("email", "phone")}, "dashboard", db_sync.times(data, at))
+    else:
+        enter(s, cid)
+        s._link(cid, "dashboard", "clients", cid, remote_id=f"clients/{cid}", base=db.dumps(theirs))
+
+
+def note(s, cid):
+    """Saves beside the applications what the dashboard had, for the next computer that has the files but not this database. Only when the
+    file has all changes of the database (after a sync): else that computer would take the old values in the file for new ones. Returns a
+    sentence for a person when another computer has seen the dashboard later than this one: its file stays."""
+    mark = s._one("SELECT version FROM remote WHERE client_id=? AND conn='file' AND collection='applications' AND doc_id=''", (cid,))
+    if not mark or not s._meta("pulled") or s._one("SELECT 1 FROM events WHERE client_id=? AND collection='applications' AND seq>? AND "
+                                                   "action<>'conflict'", (cid, mark[0])):
+        return None
+    old, new = {}, {"about": "What the dashboard had at the last exchange, as short codes. Written by tools/clients.py, not by hand.",
+                    "at": s._meta("pulled"), **db_sync.memory(s, cid)}
+    with contextlib.suppress(ws.WsError):
+        old = ws.read_json(_beside(cid), {})
+    old = old if isinstance(old, dict) else {}
+    if {**old, "at": 0} == {**new, "at": 0}:
+        return None
+    if new["at"] < str(old.get("at") or "") <= db.now() and db.moment(old["at"]):          # a time that is still to come is a wrong clock
+        return (f"Another computer has read the dashboard later than this one: {ws.rel(_beside(cid))} stays as it is. Before you go on here, save the "
+                "dashboard's lists, pull, and sync again.")
+    ws.save_json(_beside(cid), new)
+    return None
 
 
 def _mark(s, cid, col, id, doc):

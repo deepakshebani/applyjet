@@ -123,7 +123,7 @@ Write `resumes_md/<Company>_<Role>_CoverLetter.md` with the prompt `cover_letter
 
 ## 11. Log
 
-`build --id` and `gates --id` have recorded the resume, scores and results already, and `gates --id` sets the status to `tailored` when every required gate has passed. Note the apply route and any sign-in: `python tools/applyjet.py set <id> "notes=<...>"`. Copy the application to the dashboard when there is one (`docs/data_model.md`). Connected apps get it at the end of the run (`AGENTS.md` step 18).
+`build --id` and `gates --id` have recorded the resume, scores and results already, and `gates --id` sets the status to `tailored` when every required gate has passed. Note the apply route and any sign-in: `python tools/applyjet.py set <id> "notes=<...>"`. The dashboard gets it with everything else at the end of the run (`CLAUDE.md`, "The results"). Connected apps get it at the end of the run (`AGENTS.md` step 18).
 
 ## 12. Keep it private
 
@@ -142,7 +142,7 @@ After submitting: `log` with status `applied`, which sets the date and the follo
 
 ## 15. Monitor Gmail
 
-A read-only Gmail connector, or `python tools/gmail_scan.py --days 3` (IMAP, needs an app password) when there is no connector. Update status (`interview`, `rejected`, `offer`) with `log`, and `email_summary`, `email_tone`, `email_date`, `email_url` on the dashboard. Notify the candidate only for interviews, offers, assessments or anything needing action. Never relay one-time codes.
+A read-only Gmail connector, or `python tools/gmail_scan.py --days 3` (IMAP, needs an app password) when there is no connector. `python tools/applyjet.py gmail --apply` sets the status (`interview`, `rejected`, `offer`) and `email_summary`, `email_tone`, `email_date`, `email_url` in the tracker. Notify the candidate only for interviews, offers, assessments or anything needing action. Never relay one-time codes.
 
 ## 16. Follow-up and outreach
 

@@ -21,6 +21,7 @@ Without --client (or APPLYJET_CLIENT) it is about the owner, the client "me".
   backup [--out FILE]      restore FILE --yes
   delete-client nora --yes                  everything about one person in the database (tools/clients.py delete: their folder too)
   pull FILE [FILE ...]     push [--out writes.json]     the dashboard, both ways
+  push --done                               say it when the dashboard took all writes of the last push, and only then
   ddl --dialect sqlite|d1|postgres|mysql    the tables for another database
   jsonschema                                the same definition as JSON Schema
 
@@ -335,6 +336,11 @@ def contact_key(kind, v):
 
 
 def same(a, b):
+    """a == b, but false is not 0 and true is not 1, also inside of lists and maps."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(v, b[k]) for k, v in a.items())
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(map(same, a, b))
     return a == b and isinstance(a, bool) == isinstance(b, bool)
 
 
@@ -1494,9 +1500,23 @@ def cmd_delete_client(s, a):
         "If the dashboard has them too: push deletes them there."])
 
 
+def _folders(s):
+    """tools/clients.py when this is the database that goes with the files in the folders, None for another one (--db)."""
+    import clients
+    own = os.environ.get("APPLYJET_DB") or os.path.join(ROOT, "data", "applyjet.db")
+    return clients if os.path.abspath(s.path) == os.path.abspath(own) else None
+
+
+def _note(s):
+    """What the dashboard has now, beside the files of everybody. Returns sentences for a person."""
+    own = _folders(s)
+    return [x for x in (own.note(s, cid) for cid in (s._ids() if own else ()) if cid == OWNER or os.path.isdir(own.ws.root(cid))) if x]
+
+
 def cmd_pull(s, a):
     import db_sync as sync
-    r = sync.pull(s, sync.read([_given(f, None) for f in a.files], s.schema), a.deletes)
+    snap, own = sync.read([_given(f, None) for f in a.files], s.schema), _folders(s)
+    r = sync.pull(s, snap, a.deletes, files=own and own.files(s, snap))
     head = f"{r['read']:,} read: {r['created']:,} created, {r['updated']:,} updated, {r['same']:,} the same, {r['deleted']:,} deleted."
     clashes = [f"{x['client']} {x['collection']}/{x['id']}: {x['text']}" + (f" ({', '.join(x['fields'])})" if x["fields"] else "")
                for x in r["conflicts"]]
@@ -1505,8 +1525,12 @@ def cmd_pull(s, a):
 
 def cmd_push(s, a):
     import db_sync as sync
+    if a.done:
+        n, notes = sync.accepted(s), _note(s)
+        return {"accepted": n, "notes": notes}, _notes([f"{count(n, 'write')} noted as accepted by the dashboard."], notes)
     file = _target(a.out, None)
-    batches, notes = sync.push(s, a.again, lambda b: save_file(file, json.dumps(b, ensure_ascii=False, indent=1) + "\n"))
+    batches, notes = sync.push(s, a.again, lambda b: save_file(file, json.dumps(b, ensure_ascii=False, indent=1) + "\n") or file)
+    notes += _note(s)
     n = sum(map(len, batches))
     text = (f"{count(n, 'write')} in {count(len(batches), 'batch', 'batches')}: {file}" if n
             else "Nothing to write. The dashboard is up to date.")
@@ -1573,7 +1597,7 @@ def _options():
     command("delete-client", "everything about one person in the database", id, yes)
     command("pull", "the dashboard's documents into the database", files, ("--deletes", {"action": "store_true"}))
     command("push", "the writes that the dashboard needs", ("--out", {"default": os.path.join(PRIVATE, "writes.json")}),
-            ("--again", {"metavar": "CLIENT"}))
+            ("--again", {"metavar": "CLIENT"}), ("--done", {"action": "store_true", "help": "the dashboard took all writes of the last push"}))
     command("changes", "what changed, oldest first", ("--since", {"type": int, "default": 0}), ("--limit", {"type": int, "default": 500}))
     command("ddl", "the tables for another database", dialect, out)
     command("jsonschema", "the collections as JSON Schema", ("collection", {"nargs": "?"}), out)

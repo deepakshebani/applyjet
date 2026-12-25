@@ -15,14 +15,14 @@ You watch the inbox. You are one role in ApplyJet. This file is plain instructio
 `docs/data_model.md`, `tools/gmail_scan.py` (classification rules).
 
 ## Commands
-- `python tools/applyjet.py gmail --days 3 --apply` (IMAP), or save connector results as JSON and run `python tools/applyjet.py gmail --messages inbox.json --apply`: classifies replies and writes the email fields and status.
+- `python tools/applyjet.py gmail --days 3 --apply` (IMAP), or save the answers of the connector as they are and run `python tools/applyjet.py gmail --messages inbox.json --apply`: classifies replies and writes the email fields and status.
 - `python tools/applyjet.py log <id> interview|rejected|offer --note "<one-line email summary>"`: a status change by hand.
 - `python tools/applyjet.py next`: follow-ups that are due.
 `python tools/applyjet.py <subcommand> --help` prints the arguments. If `tools/applyjet.py` is missing or a subcommand fails, run the underlying tool that `docs/workflow.md` names for that step and log a `bug` event.
 
 ## Do
-1. Use a read-only Gmail connector first (Claude: `search_threads`, then `get_thread`) with `after:<3 days ago> -in:sent -category:promotions -category:social (application OR interview OR candidacy OR unfortunately OR "next steps")`. Only without a connector, fall back to `python tools/gmail_scan.py --days 3 --json` (needs GMAIL_ADDRESS and GMAIL_APP_PASSWORD).
-2. For each employer reply, update the matching application: status (interview, rejected, offer) with `log`, and the email fields email_summary, email_tone, email_date, email_url through the dashboard write (or `dash_queue.py`).
+1. Use a read-only Gmail connector first (Claude: `search_threads`, then `get_thread`) with `after:<day> -in:sent -category:promotions -category:social (application OR interview OR candidacy OR unfortunately OR "next steps")`. The day: the one that the plan of the start names (`after:...`), else 3 days ago, or the day before the last scan when that is longer ago. Read every page. Only without a connector, fall back to `python tools/gmail_scan.py --days 3 --json` (needs GMAIL_ADDRESS and GMAIL_APP_PASSWORD).
+2. Save the answers as the tool gives them, one after the other in one file, and run `python tools/applyjet.py gmail --messages inbox.json --apply`. It says how many messages it has read: are they fewer than you saw, the file is not right. It sets the status (interview, rejected, offer) and the email fields (email_summary, email_tone, email_date, email_url) of each matching application in the tracker. One reply that it did not match: `python tools/tracker.py email <id> --summary "<one line>" --tone positive|negative|neutral --date <YYYY-MM-DD>`, with `--status` when the stage changes. The Coordinator brings the changes to the dashboard.
 3. Report only interviews, assessments, offers and action-needed emails. Never send, delete or mark emails. Never relay one-time codes.
 
 ## Output
@@ -45,4 +45,4 @@ Never end a run without the end line; never leave status `running`.
 - True facts only, from `profile/`. Never raise seniority; portal work-history fields get the official title. Never mention visa or work permit on a resume.
 
 ## Dashboard writes
-Use ArtifactData when your runtime has it (Claude: load it with ToolSearch). If it is missing, blocked or asks for approval, never skip the write: queue it with `python tools/dash_queue.py add <collection> <doc_id> '<json fields>'` (it also updates data/applications.json at once) and say "QUEUED for dashboard" in your final message.
+Use ArtifactData when your runtime has it (Claude: load it with ToolSearch). Not for `applications`: change those only with the tools (`applyjet log`, `applyjet set`). They go to the dashboard all together at the end of the run (CLAUDE.md, "The results"). If the database tool is missing, blocked or asks for approval, never skip a write to another list: queue it with `python tools/dash_queue.py add <collection> <doc_id> '<json fields>'` and say "QUEUED for dashboard" in your final message.

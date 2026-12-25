@@ -27,7 +27,7 @@ onAct("run-until",async(el,e,v)=>{if(!runPaused())return;if(v&&v<"2020")return; 
 /* ----- Run now: one list for the whole app ----- */
 function drawNow(){const ok=can();
   cloudPaint("runNow",Object.keys(RUN_KINDS).map(k=>{const K=RUN_KINDS[k],w=ok&&runWaits(k);return`<button type="button" class="irow inav" data-act="run-now" data-arg="${k}"${w?' aria-disabled="true"':""}${ok?"":" disabled"}>${Kit.icon(K)}${Kit.label({l:K.l,sub:K.note})}${w?`<span class="tag">Waiting</span>`:ico("i-play","run-go")}</button>`}).join(""));
-  const f=B("runNowF"),t=!dbRef?"":cloudState().ok?`Starts at the next check, ${nextCheckTxt()}. The page can't start it at once.`:"The runner is off: what you press here waits until it is back.";if(f&&f.textContent!==t)f.textContent=t;
+  const f=B("runNowF"),t=!dbRef?"":cloudBusy()?"Starts after the run that is at work now.":cloudState().ok?`Starts at the next check, ${nextCheckTxt()}. The page can't start it at once.`:"The runner is off: what you press here waits until it is back.";if(f&&f.textContent!==t)f.textContent=t;
   const a=B("runAskBtn");if(a)a.disabled=!ok}
 onAct("run-now",b=>queueRun(b.dataset.arg));
 /* anything else, in your own words. The box is plain page markup, so typed text is never lost when live data arrives */

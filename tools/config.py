@@ -123,10 +123,16 @@ def flag():
     return "" if client() == "me" else f" --client {client()}"
 
 
+SHORT_ADVERT = 350  # words: most adverts have 400 to 1,500, a digest that a model types has fewer
+
+
 def read_file(name):
-    """The text of a file that a person named. A mistake in the name is one sentence, not a page of Python."""
+    """The text of a file that a person named, also one that > in the Windows PowerShell has written (UTF-16). A mistake in the name is one sentence,
+    not a page of Python."""
     try:
-        with open(find(name), encoding="utf-8-sig", errors="replace") as f:
+        with open(find(name), "rb") as f:
+            wide = f.read(2) in (b"\xff\xfe", b"\xfe\xff")
+        with open(find(name), encoding="utf-16" if wide else "utf-8-sig", errors="replace") as f:
             return f.read()
     except FileNotFoundError:
         raise ConfigError(f"There is no file {name}.") from None
@@ -310,31 +316,39 @@ def presets():
 
 
 # ------------------------------------------------ documents of the dashboard --
-WRAP = {"id", "_id", "doc_id", "docId", "path", "version", "exists", "tooLarge", "updatedAt", "createdAt"}  # around a document
+WRAP = {"id", "_id", "doc_id", "docId", "path", "version", "exists", "tooLarge", "updatedAt", "createdAt", "notice"}  # around a document
 META = {"rev", "created", "updated"}  # what the database adds to its fields
 # a copy of the dashboard or of the data has a folder for each client: jobs/dash/clients/nora/config.json
 CLIENT_PATH = re.compile(r".*/clients/([^/]+)/(?:data/settings/)?(?:config|settings|schedule)[^/]*\Z", re.S)
 SETTINGS = ("schedule", "cloud_control", "cloud", "connect_state")
 
 
+class Docs(dict):
+    """{document id: fields} as documents() gives them. version: {id: the number that the next write to it must name}. whole: this was the
+    list of the collection, and not only the document settings/schedule: what is missing in it does not exist."""
+    def __init__(self):
+        super().__init__()
+        self.version, self.whole = {}, True
+
+
 def _documents(text):
-    """JSON; or the text that Claude's database tools save: a summary, then one document per line."""
-    try:
+    """JSON; or the text that Claude's database tools save: a summary, then one document per line. ValueError when a part is missing."""
+    parts = ws.saved(text) if ws else []
+    if not parts:
         return json.loads(text)
-    except ValueError as e:
-        wrong, parts, at = e, [], 0
-    for m in re.finditer(r"^[ \t]*(?=\{)", text, re.M):
-        if m.start() >= at:
-            try:
-                part, at = json.JSONDecoder().raw_decode(text, m.end())
-            except ValueError:
-                raise wrong
-            parts.append(part)
-    docs = [p for p in parts if "id" in p and "data" in p]
-    if not docs:
-        raise wrong
-    head = next((p for p in parts if p.keys() & {"collection", "count", "nextCursor"} and p not in docs), {})
-    return {**head, "documents": [*(head.get("documents") or []), *docs]}
+    if said := next(filter(None, map(ws.refusal, parts)), "") if ws else "":
+        raise ConfigError(f"This is an error and not the settings: {said}. Nothing was changed.")
+    docs = [p for p in parts if isinstance(p, dict) and "id" in p and ("data" in p or p.get("tooLarge"))]
+    heads = [p for p in parts if isinstance(p, dict) and p.keys() & {"collection", "count", "nextCursor"} and "app" not in p and p not in docs]
+    if len(parts) == 1 and not heads:
+        return parts[0]
+    if not docs and not heads:
+        raise ValueError(f"{len(parts)} values, and none is a document of the dashboard")
+    docs = [*(d for h in heads for d in h.get("documents") or h.get("docs") or []), *docs]  # one summary for each page
+    count = sum(h["count"] for h in heads if isinstance(h.get("count"), int))
+    if count > len(docs):
+        raise ValueError(f"it has only {len(docs)} of {count} documents")
+    return {**{k: v for h in heads[-1:] for k, v in h.items() if k != "docs"}, "documents": docs}
 
 
 def _not_mine(who):
@@ -384,8 +398,10 @@ def documents(raw, col, me=None):
             raw = raw[col]
     known = lambda k: DOC.match(str(k).split("/")[-1]) if col == "config" else str(k).split("/")[-1] in SETTINGS
     ours = lambda o: any(known(k) and isinstance(v, dict) for k, v in o.items())
+    out, left = Docs(), []
     if isinstance(raw, dict) and isinstance(raw.get("data"), dict) and known(raw.get("path") or raw.get("id")):
         raw = [raw]  # one document alone
+        out.whole = str(raw[0].get("path") or raw[0].get("id")).split("/")[-1] != "schedule"
     while isinstance(raw, dict) and not ours(raw):
         inner = next((raw[k] for k in (col, "config", "data", "docs", "documents", "items", "results") if isinstance(raw.get(k), (dict, list))), None)
         if inner is None:
@@ -394,7 +410,8 @@ def documents(raw, col, me=None):
             before = raw["collection"].strip("/") + "/"
         raw = inner  # a file or an answer around the documents
     if col == "settings" and isinstance(raw, dict) and not ours(raw) and raw.keys() & {"mode", "slots", "days", "daily_target", "enabled"}:
-        return {"schedule": raw}, []  # only its fields
+        out["schedule"], out.whole = raw, False  # only its fields
+        return out, left
     pairs = list(raw.items()) if isinstance(raw, dict) else []
     if isinstance(raw, list):
         for d in raw:
@@ -403,7 +420,6 @@ def documents(raw, col, me=None):
             pairs.append((next((d[k] for k in ("path", "id", "_id", "doc_id", "docId", "name") if isinstance(d.get(k), str) and d[k]), ""), d))
     elif not isinstance(raw, dict):
         raise ConfigError("This is not a list of settings. It should be the dashboard's collection \"config\" or a backup file.")
-    out, left = {}, []
     for name, d in pairs:
         *place, did = (name if "/" in str(name) else before + str(name)).strip("/").split("/")
         body = _body(d)
@@ -412,6 +428,8 @@ def documents(raw, col, me=None):
                 left.append(f"{did} (too large for the list: save it alone)")
             else:
                 out[did] = {k: v for k, v in body.items() if k not in WRAP | META}
+                if body is not d and isinstance(d.get("version"), int):
+                    out.version[did] = d["version"]
         elif did not in ("_about", "updated", "version", "app", "kind", "saved", "client"):
             left.append("/".join([*place, did]) or "(no id)")
     return out, left
@@ -421,7 +439,7 @@ def _body(d):
     """The fields of a document without what is around them."""
     if isinstance(d, dict):
         for k in ("data", "fields", "value"):
-            if isinstance(d.get(k), dict) and set(d) <= WRAP | META | {k, "name", "client"}:
+            if isinstance(d.get(k), dict) and (set(d) <= WRAP | META | {k, "name", "client"} or k == "data" and ws and ws.boxed(d)):
                 return d[k]
     return d
 
@@ -442,7 +460,8 @@ def take(source, col):
     try:
         raw = _documents(text)
     except ValueError as e:
-        raise ConfigError(f"{'What came in' if source == '-' else f'The file {source}'} is not valid JSON ({e}).") from None
+        raise ConfigError(f"{'What came in' if source == '-' else f'The file {source}'} is not valid JSON ({e}). Save it again, as the database "
+                          "tool gives it. Nothing was changed.") from None
     if isinstance(raw, dict) and raw.get("nextCursor"):
         raise ConfigError("This is only the first page of the list (nextCursor). Save the other pages in the same file too. Nothing was changed.")
     docs, left = documents(raw, col)

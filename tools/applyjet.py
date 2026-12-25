@@ -11,7 +11,7 @@ Every subcommand takes --json for machine-readable output. Exit code 0 = success
   shortlist [--top 10] [--include-flagged]
                                          add the best unflagged, untracked candidates to the tracker as shortlisted
   open-check <url> [--id ID]             open / closed / unknown (tools/open_check.py); exit 0 open, 1 closed, 2 unknown
-  jd <url> [--company Co] [--role R] [--id ID] [--from-file F]
+  jd <url> [--company Co] [--role R] [--id ID] [--from-file F [--whole]]
                                          save the job description to jobs/jd_<Co>_<Role>.txt, or jobs/jd_<Co>.txt
                                          without --role (tools/jd_fetch.py). With --id: an empty place is filled from
                                          the text, and what it says of place, permission and pay is noted (marks)
@@ -31,10 +31,11 @@ Every subcommand takes --json for machine-readable output. Exit code 0 = success
                                          an own stage of the board works too (it also sets board_stage)
   set <id> key=value ...                 record a field (resume_md, letter_needed, eval_reason, keywords ...), or an own
                                          field of the board: custom.<key>=value
-  next [--all] [--limit N] [--ignore-schedule]
+  next [--all] [--limit N] [--ignore-schedule] [--only id,id]
                                          the state machine: next actionable job and its step, within the schedule
                                          (run slots, pause, daily target, max per run, job families, min fit; mode prepare
-                                         stops at ready_to_submit and never submits). Jobs that do not fit the places, the
+                                         stops at ready_to_submit and never submits). --only: these jobs and no others, for
+                                         example the new ones that shortlist has printed. Jobs that do not fit the places, the
                                          way of working or the right to work are left out always; what only a person may
                                          send goes to the person (tools/world.py)
   schedule [--from-json export.json] [--start-run] [--now ISO]
@@ -160,7 +161,7 @@ def model_must_supply():
         "Web search (cloud runs, where ATS and LinkedIn APIs are blocked): find postings and pass them in with "
         "`python tools/applyjet.py find --offline --import rows.json` (rows: company, title, url, location).",
         "A browser for portals the form filler does not cover (Workday, LinkedIn Easy Apply, Indeed Apply, company "
-        "sites) and to read pages `python tools/applyjet.py jd` cannot fetch (then `python tools/applyjet.py jd <url> --from-file tmp/page.md`).",
+        "sites) and to read pages `python tools/applyjet.py jd` cannot fetch (then `python tools/applyjet.py jd <url> --from-file tmp/page.md`, the whole text).",
         "Gmail read access through its own connector when no IMAP app password is set: save the messages as JSON and "
         "run `python tools/applyjet.py gmail --messages inbox.json --apply`.",
         "Writing: the job-eval report (`python tools/config.py skill job-eval`), the resume .md (`python tools/config.py "
@@ -430,7 +431,7 @@ def jd(args):
     path = os.path.join(JOBS, name)
     if not (args.url or args.from_file):
         out(args, dict(ok=False, error="give a job URL or --from-file"), "give a job URL or --from-file"); return 1
-    a = ([args.url] if args.url else []) + ["--out", path] + (["--from-file", args.from_file] if args.from_file else [])
+    a = ([args.url] if args.url else []) + ["--out", path] + (["--from-file", args.from_file] if args.from_file else []) + (["--whole"] if args.whole else [])
     code, so, se = tool("jd_fetch.py", *a, timeout=180)
     ok = code == 0 and os.path.exists(path)
     data = dict(ok=ok, file=rel(path), words=len(open(path, encoding="utf-8").read().split()) if ok else 0,
@@ -678,8 +679,11 @@ def gates(args):
     try:
         r = json.loads(so); ats = r.get("overall"); ats_report = r
         aim = f", aim {lim['aim']:g}" if C.is_changed("resume.limits") else ""
+        with open(jd_p, encoding="utf-8", errors="replace") as f:
+            n = len(f.read().split())
         add("ats_hound", "PASS" if ats is not None and ats >= lim["ats"] else "FAIL",
-            f"{ats}% (gate {lim['ats']:g}{aim}) tech {r['technical']['pct']}% abil {r['abilities']['pct']}% other {r['other']['pct']}% title {r['title']['in_cv']}")
+            f"{ats}% (gate {lim['ats']:g}{aim}) tech {r['technical']['pct']}% abil {r['abilities']['pct']}% other {r['other']['pct']}% title {r['title']['in_cv']}, "
+            f"advert {n} words" + (", which is short: check that it is the whole ad" if n < C.SHORT_ADVERT else ""))
     except (ValueError, KeyError, TypeError):
         add("ats_hound", "FAIL", (se or so).strip()[-200:])
     # 5 page count (LibreOffice) and 6 page fill (Word, Windows only)
@@ -853,7 +857,13 @@ PRE_APPLY = {"open-check", "open-check-manual", "jd", "evaluate", "keywords", "w
 
 def next_cmd(args):
     d = tracker.load()
-    rows = tracker.actionable(d)
+    rows, only_these = tracker.actionable(d), [x for x in re.split(r"[,\s]+", " ".join(args.only or [])) if x]
+    unknown = [x for x in only_these if x not in d]
+    if unknown:
+        out(args, dict(ok=False, error=f"no such job: {', '.join(unknown)}"), f"NEXT: no such job: {', '.join(unknown)}")
+        return 1
+    if only_these:
+        rows = [r for r in rows if r["id"] in only_these]
     stop = C.why_not()  # a client who is paused, has ended or has not agreed: follow the results, start nothing new
     if stop:
         rows = [r for r in rows if r["step"] not in PRE_APPLY]
@@ -899,7 +909,8 @@ def next_cmd(args):
     if not rows:
         data = dict(next=None, queue=0, counts=counts, handoffs=handoffs, filtered=filtered,
                     hint="nothing to do: `python tools/applyjet.py find` then `python tools/applyjet.py shortlist`, or `python tools/applyjet.py gmail` for replies")
-        out(args, data, "NEXT: nothing waiting. Run `python tools/applyjet.py find` then `python tools/applyjet.py shortlist`; `python tools/applyjet.py gmail` for replies."
+        out(args, data, "NEXT: nothing waiting among these jobs. `python tools/applyjet.py next` shows the others." + hand_txt + out_txt if only_these else
+            "NEXT: nothing waiting. Run `python tools/applyjet.py find` then `python tools/applyjet.py shortlist`; `python tools/applyjet.py gmail` for replies."
             + hand_txt + out_txt)
         return 0
     show = rows[: args.limit] if args.all else rows[:1]
@@ -959,14 +970,17 @@ def gmail(args):
 
 def schedule_cmd(args):
     import run_schedule as RS
+    docs, notes = None, []
     if args.from_json:
         try:
-            raw = C.take(args.from_json, "settings")[0]  # every shape the dashboard's settings arrive in, and only this person's
+            docs = C.take(args.from_json, "settings")[0]  # every shape the dashboard's settings arrive in, and only this person's
         except C.ConfigError as e:
             out(args, dict(ok=False, error=str(e)), f"SCHEDULE NOT LOADED: {e}"); return 1
-        path, probs = RS.save_local(raw)
+        path, probs = RS.save_local(docs)
         if probs:
             out(args, dict(ok=False, problems=probs), "SCHEDULE NOT LOADED: " + "; ".join(probs)); return 1
+        if docs.whole and "schedule" not in docs and not os.path.exists(path):
+            notes.append("NOTE: this list has no settings/schedule. Then no plan is saved in the dashboard, and the one of profile/candidate.json counts.")
     if args.now:
         os.environ["APPLYJET_NOW"] = args.now
     sch, src = RS.effective()
@@ -974,9 +988,14 @@ def schedule_cmd(args):
     if args.start_run:
         RS.start_run(now)
     dec = RS.decide(tracker.load(), sch, now)
-    ctl = RS.cloud_control()
-    cloud = RS.cloud_plan(ctl, now) if ctl else None
-    data = dict(ok=True, schedule=sch, sources=src, **dec, **(dict(cloud=cloud) if cloud else {}))
+    ctl, first = RS.cloud_control(), docs is not None and docs.whole and C.client() == "me"  # one runner for all: its switches are the owner's
+    if first and not ctl:
+        ctl = {k: (docs.get("cloud") or {}).get(k) or "" for k in RS.SEEN}
+        notes.append("NOTE: this list has no settings/cloud_control. Then nobody has set the runner yet, and the standard counts: not paused, a daily "
+                     "run from 07:00 UTC, requests every hour.")
+    cloud = RS.cloud_plan(ctl, now, sch=sch, own=RS.own_now(now, args.run)) if ctl else None
+    data = dict(ok=True, schedule=sch, sources=src, **dec, utc=now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                **(dict(cloud=cloud) if cloud else {}))
     lines = [f"schedule ({' + '.join(src)}): {'on' if sch.get('enabled', True) else 'OFF'}, {sch.get('mode')} mode, "
              f"{sch.get('timezone')}, days {','.join(sch.get('days') or [])}, slots "
              + (", ".join(f"{x.get('start')}-{x.get('end')}" for x in sch.get("slots") or []) or "any time"),
@@ -988,12 +1007,34 @@ def schedule_cmd(args):
              f"SHOULD RUN NOW: {'yes' if dec['should_run_now'] else 'no'} ({dec['reason']})"
              + (f"; left today {dec['left_today']}" if dec.get("left_today") is not None else "")
              + (f"; this run at most {dec['run_limit']}" if dec.get("run_limit") is not None else "")
-             + (f"; next slot {dec['next_slot']}" if dec.get("next_slot") else "")]
+             + (f"; next slot {dec['next_slot']}" if dec.get("next_slot") else ""), *notes]
     if cloud:
-        does = {"full": "the full run", "requests": "only the waiting requests", "nothing": "nothing (save settings/cloud last_check and stop)"}
+        does = {"full": "the full run", "requests": "only the waiting requests", "nothing": "nothing", "go on": "go on with the work"}
         lines.append(f"THIS START (cloud runner): {does[cloud['do']]}: {cloud['reason']}"
-                     + ("; set settings/cloud_control run_now to null" if cloud["clear_run_now"] else "")
-                     + ("" if cloud["notify"] else "; send no notification"))
+                     + ("" if cloud["notify"] else "; send no notification")
+                     + (f"; the run that began on {cloud['stopped']} was stopped before its end" if cloud["stopped"] else "")
+                     + f"; the time for settings/cloud is {data['utc']}")
+    if cloud and first:
+        w = data["writes"] = RS.cloud_writes(cloud, docs, data["utc"])
+        before, idle = (f"db_write, ops {json.dumps(w[k], ensure_ascii=False)}" for k in ("before", "idle"))
+        lines += {"full": [f"A start by the clock sends this BEFORE the work: {before}", "  It also does what waits in the collection requests: save it too."],
+                  "requests": ["A start by the clock now reads the collection requests.", f"  Nothing waits there: send this and stop: {idle}",
+                               f"  Something waits: send this BEFORE the work: {before}"],
+                  "nothing": ["A start by the clock " + (f"sends this and stops: {idle}" if w["idle"] else "stops now and writes nothing.")],
+                  "go on": ["Its first write was taken. Go on with the next step of your guide."]}[cloud["do"]]
+        if ctl.get("running_since") in RS.own_starts() and cloud["do"] != "go on":
+            lines.append(f"  Only when you are this run yourself, and sent that first write in this session: run this command again with --run {ctl['running_since']}")
+        if w["before"]:
+            RS.own_starts(data["utc"])
+            lines += ["  Refused? Then another start was faster or a switch was changed: save settings again and run this command again.",
+                      f"  Taken? Then this run is {data['utc']}: run this command later only with --run {data['utc']}"]
+        if w["before"] or cloud["do"] == "go on":
+            data["mail_from"], began = f"{RS.mail_from(docs, now):%Y/%m/%d}", data["utc"] if w["before"] else ctl["running_since"]
+            lines.append(f"  Does this run read the mail, then from after:{data['mail_from']} on, and its last write (the heartbeat) also gets \"last_mail\": \"{began}\".")
+            if not dec["should_run_now"]:
+                lines.append("  The plan says no. That does not count for what the candidate asked for themselves (Run now, a request): do it all the same, "
+                             f"with `next --ignore-schedule`, at most {dec.get('max_per_run') or 'as many jobs as the request says'}"
+                             f"{' jobs' if dec.get('max_per_run') else ''}.")
     out(args, data, "\n".join(lines))
     return 0
 
@@ -1031,6 +1072,7 @@ def parser():
     p.add_argument("--id"); p.add_argument("--company"); p.add_argument("--timeout", type=float, default=15)
     p = sp("jd", jd, "save the job description"); p.add_argument("url", nargs="?")
     p.add_argument("--company"); p.add_argument("--role"); p.add_argument("--id"); p.add_argument("--from-file")
+    p.add_argument("--whole", action="store_true", help="the file has every sentence of the advert, the advert is this short")
     p = sp("projects", projects, "rank pool projects for a JD"); p.add_argument("jd"); p.add_argument("--check")
     p = sp("build", build, "build the resume .docx"); p.add_argument("md_name"); p.add_argument("code")
     p.add_argument("--keywords"); p.add_argument("--id")
@@ -1043,10 +1085,12 @@ def parser():
     p = sp("set", set_cmd, "record fields on a job"); p.add_argument("id"); p.add_argument("pairs", nargs="+")
     p = sp("next", next_cmd, "next job and step (state machine)"); p.add_argument("--all", action="store_true")
     p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--only", nargs="+", metavar="ID", help="only these jobs: their ids, as shortlist prints them")
     p.add_argument("--ignore-schedule", action="store_true", help="skip the schedule (only when the candidate asks)")
     p = sp("schedule", schedule_cmd, "effective schedule and should_run_now")
     p.add_argument("--from-json", help="the dashboard's settings/schedule, or its whole collection settings, saved as JSON -> data/settings/")
     p.add_argument("--start-run", action="store_true", help="mark the start of a run (max_per_run counts from here)")
+    p.add_argument("--run", metavar="TIME", help="a start by the clock that runs this command a second time: the time that its first answer gave it")
     p.add_argument("--now", help="pretend it is this local time (ISO), for checks")
     p = sp("export", export_cmd, "reports (CSV, XLSX, JSON) or a file for a CRM, in reports/")
     p.add_argument("--period", choices=["today", "yesterday", "this_week", "last_week", "this_month", "last_month", "custom"],

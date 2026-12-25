@@ -14,6 +14,8 @@ it every run, or `python tools/applyjet.py schedule --from-json export.json`). T
 The cloud runner starts every hour. What it does at one start is decided by its switches, the doc settings/cloud_control
 (kept beside the schedule as cloud_control.json by the same --from-json), see cloud_plan():
   {paused, daily_hour_utc, check_every, notify "important"|"off", run_now {mode "full"|"requests"} or null}
+What it writes there is ready-made in cloud_writes(): a run that begins says so (settings/cloud running_since), so that the next start
+neither begins the same again nor works at the same time.
 
 Library (tools/applyjet.py uses these):
   effective()                 -> (schedule dict, list of sources used)
@@ -21,7 +23,8 @@ Library (tools/applyjet.py uses these):
   today(cid)                  -> the date on the clock of a person's plan, for every tool that writes or compares a day (default: whose data is open)
   counts(d, sch, now)         -> applied today / this week / this run
   decide(d, sch, now)         -> dict(should_run_now, reason, left_today, left_week, run_limit, ...)
-  cloud_plan(ctl, now)        -> dict(do "full"|"requests"|"nothing", reason, clear_run_now, daily) for one start of the cloud task
+  cloud_plan(ctl, now, sch=sch, own=own_now(now, run)) -> dict(do "full"|"requests"|"nothing", reason, clear_run_now, daily) for one start of the cloud task
+  cloud_writes(plan, docs, utc) -> {"before": [...], "idle": [...]}: what such a start sends to the dashboard, as its database tool takes it
   job_ok(x, sch, me)          -> (True, "") or (False, why): what world.fits says of place, way, right to work, language and
                                  pay, then job_families and min_fit
   where_line(sch), place_words(x)  -> the places of a plan and of a job, for people and for counting
@@ -103,7 +106,7 @@ def settings_docs(raw):
             if did:
                 docs[did.split("/")[-1]] = body
         return docs
-    if isinstance(raw, dict) and not any(k in raw for k in ("schedule", "cloud_control", "cloud", "connect_state")):
+    if isinstance(raw, dict) and raw and not any(k in raw for k in ("schedule", "cloud_control", "cloud", "connect_state")):
         return {"schedule": raw}
     return raw if isinstance(raw, dict) else {"schedule": raw}
 
@@ -116,14 +119,30 @@ def _write(p, data):
     ws.replace(tmp, p)  # waits while another program reads the old file (Windows)
 
 
+def misread(docs):
+    """[problem] for a document that is not empty and has none of its own fields. Then the file was read in a wrong way, and without a word
+    neither the pause nor the plan from the phone would count. The same for switches with run_now but without paused: the page always
+    writes both, so a run that took back run_now wrote over the others, and nobody knows whether the runner is paused."""
+    known = db.load_schema()["collections"]["settings"]["documents"]
+    out = [f"settings/{k} has none of its fields, only {', '.join(sorted(map(str, docs[k]))[:5])}. Save the list again as the database tool "
+           "gives it. Nothing was changed" for k in ("schedule", "cloud_control") if isinstance(docs.get(k), dict)
+           and set(docs[k]) - {"updated", "created", "rev"} and not set(docs[k]) & set(known[k]["fields"])]
+    ctl = docs.get("cloud_control")
+    if isinstance(ctl, dict) and "run_now" in ctl and not isinstance(ctl.get("paused"), bool):
+        out.append("settings/cloud_control does not say whether the runner is paused: its other switches were written over. A person must set them "
+                   "once in the dashboard (Schedule, the cloud runner). Nothing was changed")
+    return out
+
+
 def save_local(raw):
     """Write the dashboard export to data/settings/schedule.json. When the whole collection "settings" came: the runner's
     switches beside it, and what tools/connect.py has sent before (else a cloud run would make doubles in a CRM).
     Returns (path, problems)."""
     docs = settings_docs(raw)
-    s = docs.get("schedule")
-    if s is None and (docs.get("cloud_control") or docs.get("connect_state")) is not None:
-        s = read_local() or {}  # only the others came: keep the schedule
+    wrong = misread(docs)
+    if wrong:
+        return None, wrong
+    s = docs.get("schedule") if "schedule" in docs else read_local() or {}  # only the others came: keep the schedule
     if not isinstance(s, dict):
         return None, ["the schedule doc is not a JSON object"]
     s = normalise(s)  # numbers sent as text ("4") and day names ("Mon") are accepted, then checked
@@ -136,11 +155,14 @@ def save_local(raw):
         _write(p, s)
     if isinstance(docs.get("cloud_control"), dict):
         seen = docs.get("cloud") if isinstance(docs.get("cloud"), dict) else {}
-        _write(control_path(), {**docs["cloud_control"], "last_full_run": seen.get("last_full_run") or ""})
+        _write(control_path(), {**docs["cloud_control"], **{k: seen.get(k) or "" for k in SEEN}})
     if isinstance(docs.get("connect_state"), dict):
         import connect
         connect.keep_state(docs["connect_state"])
     return p, []
+
+
+SEEN = ("last_full_run", "running_since", "last_check")  # what the last runs wrote in settings/cloud and the next start must know
 
 
 def control_path():
@@ -417,39 +439,125 @@ def daily_hour(ctl):
     return h if h is not None and 0 <= h <= 23 else None
 
 
-def cloud_plan(ctl, now=None, last_full=None):
+def plan_hour(sch, now):
+    """The UTC hour of the first full hour in the first time slot of a plan, on the day of now in its zone, None without a slot. The page saves
+    the same hour as daily_hour_utc (daily() in web/src/js/70_schedule.js), but only with the plan: after the clocks change that one is wrong."""
+    slots = sorted((_hm(s.get("start") or "00:00"), _hm(s.get("end") or "24:00")) for s in sch.get("slots") or [])
+    if not slots:
+        return None
+    first = next((h for a, b in slots for h in range(max(8, -(-a // 60)), 23) if h * 60 < b), slots[0][0] // 60 % 24)
+    return now.replace(hour=first, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc).hour
+
+
+RUN_HOURS = 3  # a run that said it began and never said it ended was stopped: after this time it does not count any more
+OWN_MINUTES = 45  # a start in the same folder is taken for the same run for so long: the next one by the clock comes after an hour
+
+
+def own_starts(add=None):
+    """The times that the starts by the clock in this folder got for running_since, the last ten. add: one more time."""
+    p = os.path.join(os.path.dirname(control_path()), "cloud_start.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            seen = json.load(f)
+    except (OSError, ValueError):
+        seen = []
+    seen = seen if isinstance(seen, list) else []
+    if add and add not in seen:
+        seen = [*seen, add][-10:]
+        _write(p, seen)
+    return seen
+
+
+def own_now(now, run=None):
+    """The times that are this run itself. So a run that saves the lists a second time does not stop because "another run" is at work. run: the
+    time that it names (--run). Without one a start in this folder counts for OWN_MINUTES: on a computer that stays, the next start comes to the
+    same folder, and after a run that was killed nobody may take its place for ever."""
+    lately = lambda t: (at := db.moment(t)) and abs(now - (at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc))) < dt.timedelta(minutes=OWN_MINUTES)  # noqa: E731
+    return [t for t in own_starts() if lately(t)] + ([run] if run else [])
+
+
+def cloud_plan(ctl, now=None, last_full=None, sch=None, own=()):
     """What the cloud task does at this start. It starts at each full hour from 8:00 to 22:00, the clock of the cloud task.
 
-    1. run_now wins over everything: do its mode ("full" or "requests") now, then set run_now back to null.
-    2. The daily full run: the first start at or after daily_hour_utc, once a day (in UTC, like the hour), not while paused.
-       daily_hour_utc is a UTC hour that the dashboard works out from the first time slot. Not set = 7. -1 (the plan
-       is off) or a wrong value = NO daily run.
+    0. Another run is still at work (running_since, at most RUN_HOURS ago): nothing. Run now waits for the next start. When it is this run
+       itself (own: the times of own_now()): "go on".
+    1. run_now wins over everything else: do its mode ("full" or "requests") now, then set run_now back to null.
+    2. The daily full run: the first start at or after the first time slot of the plan (sch), once a day (in UTC, like the hour), not while
+       paused. Without sch or without a slot the hour is daily_hour_utc, which the dashboard saves with the plan: not set = 7.
+       -1 (the plan is off) or a wrong value = NO daily run.
     3. Else the waiting requests, when it is time to look: check_every 1 = every hour, 2 = every even hour,
-       0 = only together with the daily run. Paused = only what the candidate asks for.
-    settings/schedule still decides whether job work is allowed at all (decide()); a full run on a day off does no job work."""
+       0 = only together with the daily run, without one at the first start of the day. Paused = only what the candidate asks for.
+    Paused: by the button (ctl) or until a day (pause_until of the plan).
+    settings/schedule still decides whether job work is allowed at all (decide()); a full run on a day off does no job work.
+    is_daily: it is the daily run of this day (also when Run now asked for a full run while that one was due). stopped: when the last run
+    began that never said it ended."""
     ctl = ctl if isinstance(ctl, dict) else {}
     now = now or now_local()
     utc = now.astimezone(dt.timezone.utc)
     today = utc.date().isoformat()                         # far from Europe the local day changes while the UTC day goes on
     last = str(last_full or ctl.get("last_full_run") or "")[:10]
-    hour, paused, ask = daily_hour(ctl), ctl.get("paused") is True, ctl.get("run_now")
+    sch, hour, ask = sch or {}, daily_hour(ctl), ctl.get("run_now")
+    if hour is not None and sch and ctl.get("daily_hour_utc") is not None:
+        first = plan_hour(sch, now)
+        hour = None if not sch.get("enabled", True) else hour if first is None else first
+    until = _pause_end(sch.get("pause_until"), now.tzinfo)
+    until = str(sch["pause_until"])[:10] if until and now < until else ""
+    paused = ctl.get("paused") is True or bool(until)
     out = dict(do="requests", clear_run_now=False, daily=None if hour is None else f"{hour:02d}:00 UTC", paused=paused,
-               notify=ctl.get("notify") != "off", last_full_run=last or None)
+               notify=ctl.get("notify") != "off", last_full_run=last or None, is_daily=False, busy=False, stopped=None)
+    began = db.moment(ctl.get("running_since"))
+    if began:
+        ago, at = utc - (began if began.tzinfo else began.replace(tzinfo=dt.timezone.utc)), began.strftime("%H:%M UTC")
+        if ctl["running_since"] in own:
+            out.update(do="go on", busy=True, reason=f"this run itself is at work since {at}")
+            return out
+        if dt.timedelta(minutes=-5) < ago < dt.timedelta(hours=RUN_HOURS):
+            out.update(do="nothing", busy=True, reason=f"the run that began at {at} is still at work")
+            return out
+        out["stopped"] = began.strftime("%Y-%m-%d %H:%M UTC")
+    due = hour is not None and utc.hour >= hour and last != today
     if ask:
         mode = ask.get("mode") if isinstance(ask, dict) else ask
-        out.update(do="full" if mode == "full" else "requests", clear_run_now=True, reason="the candidate pressed Run now")
+        out.update(do="full" if mode == "full" else "requests", clear_run_now=True, is_daily=mode == "full" and due and not paused,
+                   reason="the candidate pressed Run now")
         return out
-    due = hour is not None and utc.hour >= hour and last != today
     if due and not paused:
-        out.update(do="full", reason=f"the daily run is due ({hour:02d}:00 UTC, last one {last or 'never'})")
+        out.update(do="full", is_daily=True, reason=f"the daily run is due ({hour:02d}:00 UTC, last one {last or 'never'})")
         return out
     every = ctl.get("check_every", 1)
-    look = {2: now.hour % 2 == 0, 0: hour is not None and utc.hour == hour}.get(every, True)
-    why = "paused: only what the candidate asks for" if paused else "no daily run is set" if hour is None else \
+    look = {2: now.hour % 2 == 0, 0: utc.hour == hour if hour is not None else str(ctl.get("last_check") or "")[:10] != today}.get(every, True)
+    why = f"paused{' until ' + until if until else ''}: only what the candidate asks for" if paused else "no daily run is set" if hour is None else \
         "today's daily run is done" if last == today else f"the daily run is at {hour:02d}:00 UTC"
     out.update(reason=why) if look else out.update(do="nothing", reason=why + "; requests are read " + (
         "every second hour" if every == 2 else "once a day"))
     return out
+
+
+def cloud_writes(plan, docs, utc):
+    """What a start by the clock sends to the dashboard, as its database tool (db_write) takes it. docs: config.documents() of the
+    collection settings; utc: the time now, 2026-12-28T08:00:12Z.
+    before: at once when there is work, so that the next start does not begin the same again. idle: all that a start without work writes.
+    Each write names the version that was read: when another start was faster, or the candidate changed a switch, the tool refuses both.
+    Only single fields are written, never a whole document: the other switches of the candidate stay as they are."""
+    def op(id, data):
+        if id not in docs:
+            return {"op": "set", "path": f"settings/{id}", "data": {k: v for k, v in data.items() if v is not None}}
+        n = getattr(docs, "version", {}).get(id)
+        return {"op": "update", "path": f"settings/{id}", **({"ifVersion": n} if n else {}), "data": data}
+    if plan["busy"]:
+        return {"before": [], "idle": []}
+    asked = [op("cloud_control", {"run_now": None})] if plan["clear_run_now"] else []
+    broken = {"running_since": None, "ok": False, "summary": f"The run that began on {plan['stopped']} was stopped before its end."} if plan["stopped"] else {}
+    before = [op("cloud", {"last_check": utc, "running_since": utc, **({"last_full_run": utc[:10]} if plan["is_daily"] else {})}), *asked]
+    return {"before": before if plan["do"] != "nothing" else [], "idle": [op("cloud", {"last_check": utc, **broken}), *asked]}
+
+
+def mail_from(docs, now):
+    """The day from which a start by the clock reads the mail: the day before the mail was read last (settings/cloud last_mail). So no reply
+    is lost after days without a run. At least 3 days back, at most 30: also when nobody knows when it was read."""
+    last, today = db.moment((docs.get("cloud") or {}).get("last_mail")), now.astimezone(dt.timezone.utc).date()
+    back = (today - last.date()).days + 1 if last else 30
+    return today - dt.timedelta(days=min(max(back, 3), 30))
 
 
 def brief_lines(d=None):
@@ -469,7 +577,7 @@ def brief_lines(d=None):
          f"{where_line(sch)}. Types: {', '.join(sch.get('job_families') or []) or 'any'}. Fit: {sch.get('min_fit') or 'any'}."]
     ctl = cloud_control()
     if ctl:
-        c = cloud_plan(ctl)
+        c = cloud_plan(ctl, sch=sch, own=own_now(now_local(sch)))
         L.append(f"Cloud runner: daily run {c['daily'] or 'off'}{', PAUSED' if c['paused'] else ''}. A cloud start now does: {c['do']} ({c['reason']}).")
     return L
 

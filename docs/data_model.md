@@ -16,6 +16,8 @@ This page has only what the schema does not say.
 | `board_stage` | A stage of your own (Customize, Stages and fields). It counts as one main stage: "Phone screen" as `interview`, for example. Gone as soon as the job goes to another main stage | you, `log <id> <own stage>`, which sets `status` too |
 | `stage` | How far the tools are: `shortlisted`, `evaluated`, `tailored`, `gated`, `applied`, `followup`, `interview`, `done` | the tools work it out at every change. Never set it by hand |
 
+A job that you delete can be found again as long as it is online. To keep it away, set it to `skipped` or `dropped` instead.
+
 `custom` holds your own fields: `python tools/applyjet.py set <id> "custom.office=2 days"`. Which ones there are is in the settings (`pipeline.fields`).
 
 ### Moves of the status
@@ -114,7 +116,7 @@ A client has their own copy of each collection below `clients/<id>/`. The ones t
 | Document in `settings` | What it is for |
 |---|---|
 | `schedule` | when to work and how much, see below |
-| `cloud_control`, `cloud` | the switches of the cloud runner, and its last sign of life: `docs/architecture.md`, "When the cloud runner starts" |
+| `cloud_control`, `cloud` | the switches of the cloud runner, and what it said last (`running_since`: a run is at work; `last_mail`: when the mail was read last): `docs/architecture.md`, "When the cloud runner starts" |
 | `prefs`, `crm` | the weekly goal when the schedule has none; saved filters of the board |
 | `connect_state` | what `tools/connect.py` has sent already, so that nothing is sent twice |
 | `profile` | not used any more; the facts are in `config/profile` |
@@ -141,7 +143,7 @@ A client has their own copy of each collection below `clients/<id>/`. The ones t
 | `min_pay` | `{"amount": 32000, "currency": "EUR", "period": "year"}` (`year`, `month`, `week`, `day`, `hour`). Empty: `min_salary` of `candidate.json`. Amount 0: no lowest pay |
 | `old_was` | written by programs only: `locations` and `remote_ok` as they were saved together with `places` and `way` |
 | `min_fit` | jobs with a lower `fit` are left out; jobs without a score are kept |
-| `pause_until` | no runs until then. A date means to the end of that day |
+| `pause_until` | no runs until then, only what you ask for. A date means to the end of that day |
 
 `locations` and `remote_ok` are the old form of `places` and `way`. They stay in the document for older pages and tools and hold only places in the home country: whoever saves `places` or `way` also saves `old_fields(...)` and `old_was`. `settle(doc, home)` in `tools/world.py` reads both: when the old fields are no longer as in `old_was`, an older page has changed them, and the change counts.
 
@@ -167,6 +169,7 @@ On the command line a name of a place has a comma in it, so places are split at 
 
 | Path | What | In git |
 |---|---|---|
+| `data/last_sync.json` | what the dashboard had at the last exchange, as codes, for a run that starts without the database ([database.md](database.md), part "The dashboard"). Only the tools write it | no |
 | `jobs/candidates.json` | what `find` found, and what you give to `find --import` (`data/schema/candidates.schema.json`) | no |
 | `inbox.json` | messages for `gmail --messages` (`data/schema/messages.schema.json`, example `tests/fixtures/inbox.json`) | no |
 | `data/confirmations/` | pictures of the form filler: `_form` filled in, `_blocked` a wall, `_unconfirmed` no clear answer | no |

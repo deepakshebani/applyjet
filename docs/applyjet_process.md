@@ -119,7 +119,7 @@ Every command below is run from the repo root. Where a stage names a file in `pr
 
 ### Stage 4. Read the job description
 
-- **Command:** `python tools/applyjet.py jd "<url>" --id <id> --role "<Role>"` saves `jobs/jd_<Company>_<Role>.txt` (`tools/jd_fetch.py`: LinkedIn guest posting API, then Greenhouse, Lever or Ashby APIs, then direct HTTP, then Firecrawl). If the tools cannot fetch it, the model reads the page itself, saves the text as `tmp/page.md` (make the folder `tmp` when it is missing; git leaves it out) and runs `applyjet jd "<url>" --id <id> --from-file tmp/page.md`.
+- **Command:** `python tools/applyjet.py jd "<url>" --id <id> --role "<Role>"` saves `jobs/jd_<Company>_<Role>.txt` (`tools/jd_fetch.py`: LinkedIn guest posting API, then Greenhouse, Lever or Ashby APIs, then direct HTTP, then Firecrawl). If the tools cannot fetch it, the model reads the page itself, saves the whole text as `tmp/page.md` (make the folder `tmp` when it is missing; git leaves it out) and runs `applyjet jd "<url>" --id <id> --from-file tmp/page.md`. The saved answer of a page tool (JSON with `markdown`) is taken as it is. A file with fewer than 350 words is refused until `--whole` says that every sentence of the advert is in it: most adverts have 400 to 1,500 words, and a score against a summary says nothing.
 - **Trim:** keep the role text from title through requirements; drop menus, cookie text, similar jobs and apply-button text (`jd_fetch.tidy`). ATS Hound expects company boilerplate to stay.
 - **Keywords (required):** `python tools/keyword_score.py extract <jd file>` gives 25 starting keywords; edit them by hand and record them with `applyjet set <id> "keywords=k1,k2,..."`. After a passing evaluation `next` asks for this as the `keywords` step before `write`, and `gates --id` fails the keyword gate when none are recorded.
 - **Analysis (optional):** the prompt `jd_analysis` extracts facts and keywords into `jobs/jd_<Company>_<Role>.json`; it does not score.
@@ -190,8 +190,8 @@ CEILING: <score> | "not reached"
 - **Owner:** Tracker (`.claude/agents/tracker.md`).
 - **Tracker:** `build --id` and `gates --id` already record the resume, scores and gate results. Status changes go through `python tools/applyjet.py log <id> <status> --note "<...>"` (guarded transitions, `docs/data_model.md`); other fields through `python tools/applyjet.py set <id> key=value`. New rows come from `shortlist` or `python tools/tracker.py add --company ... --role ... --link ... --status shortlisted`.
 - **Score log:** `gates --id` writes `data/scores.csv` itself. Never edit that file by hand.
-- **Dashboard (Claude):** copy the application and the resume there (`CLAUDE.md`, "The results"); not possible now: `python tools/dash_queue.py add`.
-- **Git:** never commit or push what a run made. Profile, resumes, letters, postings, lists and clients are personal; `.gitignore` keeps them out. The candidate opens the papers on the computer or in the dashboard. Deliver the .docx, never a PDF.
+- **Dashboard (Claude):** copy the resume there now; the applications go there all together at the end of the run (`CLAUDE.md`, "The results"). Not possible now: `python tools/dash_queue.py add`.
+- **Git:** never commit or push what a run made. Profile, resumes, letters, postings, lists and clients are personal; `.gitignore` keeps them out. The candidate opens the papers on the computer or in the dashboard. Exception: a private repository of your own that a cloud service works in (`docs/model_adapters.md`, "Runs in the cloud"). Deliver the .docx, never a PDF.
 - **Connected apps:** `python tools/connect.py --send` at the end of the run.
 
 ### Stage 13. Apply and submit
@@ -212,7 +212,7 @@ Standard answers: see `form_answers` and `salary_answers` in `profile/candidate.
 ### Stage 14. Track
 
 - `applyjet log <id> applied` sets status `applied`, date today and `follow_up` (7 days later, or what Customize says), and is refused until the gates have passed (`--self` when the candidate applied on their own, for example from a phone `custom` request "I applied to X").
-- Claude copies the row to the dashboard. Look for an existing document first: a Gmail scan may have made one.
+- The dashboard gets the row with the exchange at the end of the run (`CLAUDE.md`, "The results").
 
 ### Stage 15. Gmail replies
 
@@ -232,7 +232,7 @@ Standard answers: see `form_answers` and `salary_answers` in `profile/candidate.
 
 - **Report:** per job: company, role, link, resume file, eval score and fit, ATS score, result (applied, handed off and why, skipped and why); replies found; every `HUMAN:` line from `next`; apps that could not be reached; anything the human must do.
 - **Reports:** `python tools/applyjet.py export --auto` writes the daily CRM report (period `today`), plus `last_week` on a Monday and `last_month` on the 1st, to `reports/ApplyJet_<dataset|all>_<period>_<date>.<ext>` (`tools/export_crm.py`; section 10).
-- **Heartbeat (Claude):** the last write of every run is `settings/cloud` (`CLAUDE.md`). From it the dashboard (Schedule, Runs) says "Problem" when `ok` is false, "Late" when three hourly starts passed without a sign of life, and "Not running" after 26 hours.
+- **Heartbeat (Claude):** the last write of every run is `settings/cloud` (`CLAUDE.md`). From it the dashboard (Schedule, Runs) says "At work" while a run is on, "Problem" when `ok` is false, "Late" when three hourly starts passed without a sign of life, and "Not running" after 26 hours.
 
 ---
 

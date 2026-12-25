@@ -33,7 +33,7 @@ Order: Scout > Screener > Resume Writer > Resume QA > ATS Hound > Cover Letter W
 | 5 | **ATS Hound** | 9 ATS gate (85, aim 90) on the final .docx | ats-hound skill, ats_hound.md, `profile/facts.md` | `applyjet.py gates`, `tools/ats_hound.py` | Score, ranked true gaps, honest ceiling; `data/scores.csv` |
 | 6 | **Cover Letter Writer** | 10 Cover letter, 220-300 words | prompt `cover_letter`, `profile/` | `applyjet.py letter` | `resumes/<prefix>-Letter-<Code>.docx` |
 | 7 | **Apply Assistant** | 13 Apply; submit only in mode `auto_submit` and after every gate | portal_playbook.md, `profile/candidate.json` | `applyjet.py next`, `open-check`, `gates`, `log`; a browser tool | `DONE`, `WAITING` or `SKIPPED`; `data/confirmations/` |
-| 8 | **Tracker** | 11-12 and 14 Log, track, connected apps | data_model.md | `applyjet.py log`, `connect.py` | Tracker rows, scores.csv, pushed files |
+| 8 | **Tracker** | 11-12 and 14 Log, track, connected apps | data_model.md | `applyjet.py log`, `connect.py` | Tracker rows, scores.csv |
 | 9 | **Inbox Monitor** | 15 Gmail replies | data_model.md, gmail_scan.py | Gmail connector or `gmail_scan.py`, `applyjet.py log` | Status and email fields; interview alerts |
 | 10 | **Outreach Drafter** | 16 Referrals, cold emails, follow-ups, thank-yous (drafts only) | outreach.md, prompts `referral`, `cold_email`, `follow_up`, `profile/` | `applyjet.py next`, `firecrawl.py search`, Gmail create_draft | Drafts and `outreach` rows |
 | 11 | **Interview Coach** | Interview prep | `profile/facts.md`, JD, resume | `applyjet.py log` | `prep/<Company>_<Role>_Interview.md` |

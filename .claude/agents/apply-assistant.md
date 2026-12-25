@@ -54,4 +54,4 @@ Never end a run without the end line; never leave status `running`.
 - True facts only, from `profile/`. Never raise seniority; portal work-history fields get the official title. Never mention visa or work permit on a resume.
 
 ## Dashboard writes
-Use ArtifactData when your runtime has it (Claude: load it with ToolSearch). If it is missing, blocked or asks for approval, never skip the write: queue it with `python tools/dash_queue.py add <collection> <doc_id> '<json fields>'` (it also updates data/applications.json at once) and say "QUEUED for dashboard" in your final message.
+Use ArtifactData when your runtime has it (Claude: load it with ToolSearch). Not for `applications`: change those only with the tools (`applyjet log`, `applyjet set`). They go to the dashboard all together at the end of the run (CLAUDE.md, "The results"). If the database tool is missing, blocked or asks for approval, never skip a write to another list: queue it with `python tools/dash_queue.py add <collection> <doc_id> '<json fields>'` and say "QUEUED for dashboard" in your final message.

@@ -333,6 +333,58 @@ def save_json(p, data):
     replace(tmp, p)
 
 
+AROUND = {"id", "path", "data", "version", "updatedAt", "createdAt", "tooLarge", "exists", "notice"}  # beside the fields of a document
+
+
+def boxed(v):
+    """True when v is a document as the dashboard's database gives it, {"id": ..., "data": {...}, "version": 3, "updatedAt": ...}, and not
+    its bare fields. With a place and a version, words that are not known here may stand beside the data: since December 2026 the tool puts
+    a "notice" on every line, and as long as nobody knew that here, a pause that was set on the phone did not count."""
+    return (isinstance(v, dict) and ("data" in v or bool(v.get("tooLarge")))
+            and (set(v) <= AROUND or bool(v.keys() & {"id", "path"}) and bool(v.keys() & {"version", "updatedAt"})))
+
+
+def saved(text):
+    """The JSON values in a text that a database tool, a mail tool or an AI saved, in their order: one whole JSON, or a summary and one
+    document per line, with words or tags in lines between them. ValueError when one breaks off, or when a document stands behind something
+    else in its line: a list that is here only in part must never look like a whole one."""
+    text, out, at, rest = re.sub(r"^\ufeff+", "", text, flags=re.M), [], 0, []
+    start, reader = re.compile(r"^[ \t]*(?=\{|\[\s*[\[{\]\"])", re.M), json.JSONDecoder(parse_constant=lambda _: None)
+    while m := start.search(text, at):
+        rest.append(text[at:m.start()])
+        try:
+            v, at = reader.raw_decode(text, m.end())
+        except (ValueError, RecursionError):
+            raise ValueError(f"it breaks off in line {text.count(chr(10), 0, m.end()) + 1}") from None
+        out.append(v)
+    if re.search(r'"(?:id|data|version)"\s*:', "\n".join([*rest, text[at:]])):
+        raise ValueError("one of its documents does not stand at the start of a line")
+    return out
+
+
+def unwrapped(v):
+    """The values of saved() without the text blocks around them, [{"type": "text", "text": "{...}"}] or {"content": [...]}. Everything else, and a
+    block with something else than JSON, stays as it is. ValueError as in saved()."""
+    out = []
+    for x in v:
+        inner = x.get("content") if isinstance(x, dict) else x
+        if isinstance(inner, list) and inner and all(isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str) for b in inner):
+            out += [y for b in inner for y in unwrapped(saved(b["text"])) or [b["text"]]]
+        elif isinstance(x, dict) and x.get("type") == "text" and isinstance(x.get("text"), str):
+            out += unwrapped(saved(x["text"])) or [x["text"]]
+        else:
+            out.append(x)
+    return out
+
+
+def refusal(v):
+    """What a tool says when it did not work, {"error": ...} or {"code": ..., "message": ...}, as a text. "" for everything else."""
+    if not isinstance(v, dict) or set(v) - {"error", "isError", "code", "message", "status", "type", "details", "hint", "retryable"}:
+        return ""
+    said = next((v[k] for k in ("message", "error", "isError") if v.get(k)), "")
+    return refusal(said) or str(said)[:200]
+
+
 def replace(new, p):
     """os.replace that waits a moment when another process has the old file open to read it: Windows refuses that at first."""
     end = time.monotonic() + 10

@@ -22,8 +22,9 @@ DATA = os.path.join(TMP, "applications.json")
 TODAY = "2026-12-20"
 # Point every tool at temp data BEFORE importing them.
 SCHEDULE = os.path.join(TMP, "settings", "schedule.json")
+CONTROL = os.path.join(TMP, "settings", "cloud_control.json")  # beside it the start marks of the runner are kept
 os.environ.update(APPLYJET_DATA=DATA, APPLYJET_TODAY=TODAY, APPLYJET_JOBS=os.path.join(TMP, "jobs"),
-                  APPLYJET_CONFIRM_DIR=os.path.join(TMP, "confirmations"), APPLYJET_SCHEDULE=SCHEDULE,
+                  APPLYJET_CONFIRM_DIR=os.path.join(TMP, "confirmations"), APPLYJET_SCHEDULE=SCHEDULE, APPLYJET_CLOUD_CONTROL=CONTROL,
                   APPLYJET_SCORES=os.path.join(TMP, "scores.csv"), APPLYJET_REPORTS=os.path.join(TMP, "reports"))
 os.environ.pop("APPLYJET_NOW", None)
 PERSON = os.path.join(ROOT, "profile.example")  # Alex Morgan is made up; the tests never need a real profile
@@ -331,6 +332,63 @@ def test_gmail():
     check("gmail --apply: interview status and positive tone", apps["ex"]["status"] == "interview" and apps["ex"]["email_tone"] == "positive", apps["ex"])
     check("gmail --apply: RFC 2822 date -> YYYY-MM-DD", apps["ex"]["email_date"] == "2026-12-14", apps["ex"].get("email_date"))
     check("gmail --apply: rejected and negative", apps["oc"]["status"] == "rejected" and apps["oc"]["email_tone"] == "negative", apps["oc"])
+    # several jobs at one company: the title in the email says which one
+    four = {"cp": {"company": "FourJobs", "role": "Garden Planner, North Coast", "status": "rejected", "date": "2026-12-05"},
+            "am": {"company": "FourJobs", "role": "Shop Manager [Parental Leave Cover]", "status": "applied", "date": "2026-11-28"},
+            "fs": {"company": "FourJobs (for Roses)", "role": "Plant Buyer - Roses", "status": "applied", "date": "2026-12-06"},
+            "sf": {"company": "FourJobs", "role": "Senior Plant Buyer - Roses", "status": "applied", "date": "2026-12-06"}}
+
+    def about(subject, body="We regret to inform you."):
+        return gmail_scan.match_app("no-reply@fourjobs.example", subject, body, four)
+    got = [about("Your Garden Planner, North Coast application with FourJobs"), about("FourJobs", "Your application for the Shop Manager role."),
+           about("Plant Buyer - Roses - FourJobs"), about("Senior Plant Buyer - Roses - FourJobs")]
+    check("gmail: of several jobs at a company the one that the email names", got == ["cp", "am", "fs", "sf"], got)
+    check("gmail: no title and several jobs that wait: no guess", about("Thanks for applying to FourJobs") is None)
+    four["fs"]["status"] = four["sf"]["status"] = "rejected"
+    check("gmail: no title and one job that waits: this one", about("Thanks for applying to FourJobs") == "am")
+    receipt = ("Hello, we have received your application to FourJobs.\n\nWe read every one, and if you are shortlisted we call you in the next two\n"
+               "weeks.\n\nUnfortunately, due to the large number of letters we cannot write to\neverybody, only to people who are shortlisted.")
+    check("gmail: an automatic receipt is no rejection and no interview", gmail_scan.classify("Shop Manager - FourJobs", receipt) == "acknowledgement",
+          gmail_scan.classify("Shop Manager - FourJobs", receipt))
+    check("gmail: the same receipt when the tool gives only its beginning", gmail_scan.classify("Shop Manager - FourJobs", receipt[:receipt.index("number")]) == "acknowledgement",
+          gmail_scan.classify("Shop Manager - FourJobs", receipt[:receipt.index("number")]))
+    said = {"Thanks for applying to ExampleSaaS!": "acknowledgement", "Your application for the SDR job was submitted successfully.": "acknowledgement",
+            "Thanks so much for submitting your application for the SDR role!": "acknowledgement",
+            "Thank you for submitting your application, but we will not be moving forward with your candidacy.": "rejection",
+            "Unfortunately, due to the high number of strong applicants we will not be moving forward.": "rejection",
+            "Unfortunately, we are unable to offer you the role.": "rejection", "You have been shortlisted, please book a time.": "interview"}
+    got = {t: gmail_scan.classify("Your application", t) for t in said}
+    check("gmail: confirmations, rejections and invitations in other words", got == said, got)
+    # a polite sentence about the answers takes nothing away from a no in the same mail, and is no no by itself
+    no = ("Unfortunately, we are unable to progress your application at this time and cannot respond with individual feedback.",
+          "Unfortunately, on this occasion you have not been successful and due to the volume of applications we cannot reply individually with feedback.",
+          "Unfortunately we have decided to go with other candidates and are unable to respond to each applicant personally.",
+          "Unfortunately, due to the high standard of applicants we will not be taking your application further.",
+          "Unfortunately, given the number of applications, you were not selected.", "Unfortunately because of a hiring freeze this role is now closed.",
+          "Unfortunately due to a hiring freeze this role is now closed", "Unfortunately, we are unable to proceed and cannot respond in person.",
+          "We will not be progressing your application. Unfortunately, due to the volume we are unable to reply individually.",
+          "We have decided to go with another candidate. Unfortunately we cannot contact everyone by phone.",
+          "Unfortunately, we can only reply with this short message: you were not selected.", "Your application was not successful on this occasion.",
+          "Unfortunately, we are not in a position to make you a job offer at this time.", "Thank you for the interview. We chose another candidate.")
+    receipts = ("Unfortunately, due to the volume of applications we can only contact shortlisted candidates, so if you do not hear from us within 14 days your application has been unsuccessful.",
+                "Unfortunately only shortlisted candidates will be contacted.", "Only shortlisted candidates will be contacted.",
+                "Unfortunately, we are unable to contact candidates who have not been selected.", "Unfortunately, it is not possible to reply to each application.",
+                "Unfortunately, because of the high level of interest we can only get back to candidates whose applications we are taking forward.",
+                "If you do not hear from us within two weeks, please assume that your application was unsuccessful.",
+                "If your application is unsuccessful, we will keep your details on file.", "Successful applicants will be invited for interview.",
+                "If your experience matches the role, we will contact you to arrange an interview.", "We will keep the ad open until the position is filled.",
+                "This email does not constitute an offer of employment.", "Please note that we are unable to offer visa sponsorship.")
+    said = {**{t: "rejection" for t in no}, **{t: "acknowledgement" for t in receipts}, "If you are still interested, please book a time here.": "interview",
+            "You are one of the shortlisted candidates. We would like to arrange an interview.": "interview", "We are pleased to offer you the role.": "offer"}
+    got = {t: gmail_scan.classify("Your application", "Thank you for applying. " + t) for t in said}
+    check("gmail: a no beside a polite sentence is a no, and the sentence alone is none", got == said, {t: got[t] for t in said if got[t] != said[t]})
+    two = {"p": {"company": "Acme", "role": "C++ Developer", "status": "applied", "date": "2026-12-01"}, "s": {"company": "Acme", "role": "C# Developer", "status": "applied", "date": "2026-12-02"}}
+    which = lambda subject: gmail_scan.match_app("jobs@acme.example", subject, "", two)  # noqa: E731
+    check("gmail: C++ and C# are two jobs", [which(x) for x in ("C++ Developer at Acme", "Acme: C# Developer (m/f/d)")] == ["p", "s"])
+    two["s"]["role"] = "C++ Developer"
+    check("gmail: the same title twice, and both wait: no guess", which("C++ Developer at Acme") is None)
+    two["s"]["status"] = "rejected"
+    check("gmail: the same title twice, and one waits: this one", which("C++ Developer at Acme") == "p")
 
 
 # -------------------------------------------------------------- find_jobs --
@@ -491,6 +549,48 @@ def test_small():
     check("letter: body word count skips header, greeting, sign-off", applyjet.letter_words(letter) == 230, applyjet.letter_words(letter))
     t = jd_fetch.tidy("Account Executive\nAccept all cookies\n\n\n\nWhat you'll bring\n- Salesforce", "https://x.example/job/1")
     check("jd_fetch: tidy drops cookie lines and adds the Apply URL", "cookies" not in t and "Apply: https://x.example/job/1" in t, t)
+    page = ("Sales · Dublin\n\n# Account Manager \\| Dublin\n\n![logo](https://x.example/a.png)\n\n##### What you'll do\n\n- **Own** a book of *40* accounts, see [our story]"
+            "(https://x.example/story)\n* C++ and snake_case stay\n\n---\n\nWe pay 2 * 30 k")
+    for kind, raw in (("alone", json.dumps({"markdown": page, "rawHtml": "<p>" + "x" * 99, "metadata": {"title": "t"}})),
+                      ("inside data, after a line of words", "HTTP 200\n" + json.dumps({"success": True, "data": {"markdown": page}}, indent=1)),
+                      ("in a block of text", json.dumps([{"type": "text", "text": json.dumps({"markdown": page})}]))):
+        t = jd_fetch.page_text(raw)
+        check(f"jd_fetch: the saved answer of a page tool gives the words of the page, {kind}", all(x in t for x in (
+            "Account Manager | Dublin", "What you'll do", "- Own a book of 40 accounts, see our story", "- C++ and snake_case stay", "We pay 2 * 30 k"))
+            and not any(x in t for x in ("#", "**", "](", "logo", "---", "rawHtml", "xxx")), t)
+    said = {"Verk\u00e4ufer\\*in": "Verk\u00e4ufer*in", r"**Kunden\*innen**": "Kunden*innen", r"5\* Hotel": "5* Hotel", r"REST\_API, max\_m@x.example": "REST_API, max_m@x.example",
+            r"C\+\+ in D:\Data": r"C++ in D:\Data", "5* rating, (m/w/*), *.py": "5* rating, (m/w/*), *.py", "Verk\u00e4ufer*in, Kund*innen, my_var": "Verk\u00e4ufer*in, Kund*innen, my_var",
+            "*so*, _so_, __so__ and ***so***": "so, so, so and so", "[**Role** \\\n\\\nDublin](https://x.example)": "Role \n\nDublin", "a * b * c": "a * b * c",
+            "[Salesforce](https://x.example/a)[HubSpot](https://x.example/b_(c) 'x')[Excel](d) too": "Salesforce HubSpot Excel too", r"Manager \[m/f/d\](remote ok)": "Manager [m/f/d](remote ok)"}
+    got = {t: jd_fetch.unmark(t) for t in said}
+    check("jd_fetch: only the signs of Markdown go, not those of the advert", got == said, {t: got[t] for t in said if got[t] != said[t]})
+    words = " ".join(f"word{n}" for n in range(400))
+    t = jd_fetch.page_text(json.dumps({"data": {"rawHtml": f"<nav>Menu</nav><p>{words}</p><script>x</script>", "markdown": None}}))
+    check("jd_fetch: an answer with the page only as HTML gives its words", t == words, t[:80])
+    posting = json.dumps({"@type": "JobPosting", "description": f"<p>{words} and more</p>"})
+    for kind, raw in (("under another name", {"job": {"title": "AE", "description": f"<p>{words}</p>", "link": "https://x.example"}}), ("as a text in a block", [{"type": "text", "text": words}]),
+                      ("beside data of the page", {"markdown": words, "metadata": {"ld+json": posting}}), ("in the data of the page", {"metadata": {"ld+json": posting.replace(" and more", "")}})):
+        t = jd_fetch.page_text(json.dumps(raw))
+        check(f"jd_fetch: the advert stands {kind}", t == words, t[:80])
+    for raw, why in (('Result: {"markdown": "Short ad", "rawHtml": "' + words + '"}', "no page can be read"), (json.dumps({"markdown": "", "html": ""}), "no page can be read"),
+                     (json.dumps([{"title": "AE", "description": words}, {"title": "SDR", "description": words + " more"}]), "has 2 pages")):
+        try:
+            t = jd_fetch.page_text(raw)
+        except SystemExit as err:
+            t = str(err)
+        check(f"jd_fetch: an answer that {why} is not taken for the advert", why in t, t[:80])
+    plain = ("{Team} * a_b *\n[Remote]", "[Remote] Docs engineer\n" + words + '\n{ "markdown": true, broken')
+    check("jd_fetch: a plain text stays as it is", all(jd_fetch.page_text(x) == x for x in plain))
+    try:
+        jd_fetch.page_text(json.dumps({"markdown": page})[:-40]); cut = "read"
+    except SystemExit as e:
+        cut = str(e)
+    check("jd_fetch: an answer that breaks off is refused", "not whole" in cut, cut)
+    digest, full = "Account Manager at Acme in Dublin. " * 38, "Account Manager at Acme in Dublin. " * 60  # 228 and 360 words
+    for name, text, more, ok in (("a digest", digest, [], False), ("a short advert with --whole", digest, ["--whole"], True), ("a whole advert", full, [], True)):
+        code, out = run_aj("jd", "https://x.example/job/1", "--company", "Digest Co", "--from-file", write("page.md", text), *more)
+        check(f"jd --from-file: {name} is {'saved' if ok else 'refused, and the sentence says what to do'}",
+              (code == 0) == ok and (ok or "never a summary" in str(out) and "--whole" in str(out)), (code, out))
     code, out = run_aj("doctor")
     check("doctor --json: checks and model_must_supply listed", isinstance(out, dict) and out.get("checks") and out.get("model_must_supply"), str(out)[:200])
     code, out = run_aj("log", "nope", "applied")
@@ -691,7 +791,7 @@ def test_gates_rules():
     ad = write("ad.txt", "Account Executive\nLocation: Hybrid, Berlin, Germany\n" + "You sell software to companies in the region and work with the team. " * 12)
     d = tracker.load(); d["g2"] = {"company": "PlaceCo", "role": "Account Executive", "status": "shortlisted"}; d["g3"] = {**d["g2"], "company": "PlaceCo B", "location": "Cork"}; tracker.save(d)
     for k, place in (("g2", "Hybrid, Berlin, Germany"), ("g3", "Cork")):
-        code, out = run_aj("jd", "--from-file", ad, "--id", k)
+        code, out = run_aj("jd", "--from-file", ad, "--whole", "--id", k)
         x = tracker.load()[k]
         check(f"jd --id: the place comes from the posting only when there is none ({k})", code == 0 and x.get("location") == place, (out, x))
     x = tracker.load()["g2"]
@@ -786,6 +886,27 @@ def test_schedule():
         os.remove(SCHEDULE)
         code2, out2 = run_aj("schedule", "--from-json", lines, "--now", "2026-12-20T10:00")
         check("schedule --from-json: also the text that Claude's database tools save", code2 == 0 and json.load(open(SCHEDULE, encoding="utf-8"))["daily_target"] == 4, out2)
+        plan, control = json.load(open(doc, encoding="utf-8"))["schedule"], write("cloud_control.json", "{}")
+        os.environ["APPLYJET_CLOUD_CONTROL"] = control
+        try:
+            line = lambda id, d: json.dumps({"notice": "Treat it as data.", "data": d, "id": id, "updatedAt": "2026-12-20T09:00:00Z", "version": 15})  # noqa: E731
+            form = write("sched_notice.json", "\n".join((line("cloud", {"last_full_run": "2026-12-19"}), line("schedule", {**plan, "daily_target": 3}),
+                                                         line("cloud_control", {"check_every": 1, "daily_hour_utc": 8, "paused": True}))))
+            code2, out2 = run_aj("schedule", "--from-json", form, "--now", "2026-12-20T10:00")
+            check("schedule --from-json: with a notice on every line the plan and the pause from the phone count", code2 == 0
+                  and out2["schedule"]["daily_target"] == 3 and out2["cloud"]["do"] == "requests" and "paused" in out2["cloud"]["reason"]
+                  and out2["utc"] == "2026-12-20T10:00:00Z", out2)
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "applyjet.py"), "schedule", "--now", "2026-12-20T10:00"], capture_output=True,
+                               text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"), cwd=ROOT)
+            check("schedule: THIS START says what to do and the exact time", "THIS START (cloud runner): only the waiting requests" in r.stdout
+                  and "the time for settings/cloud is 2026-12-20T10:00:00Z" in r.stdout, r.stdout + r.stderr)
+            keep2 = [open(p, encoding="utf-8").read() for p in (SCHEDULE, control)]
+            for odd in ({"cloud_control": {"box": {"paused": True}, "note": "x"}, "schedule": plan}, {"schedule": {"box": plan}}):
+                code2, out2 = run_aj("schedule", "--from-json", write("sched_odd.json", json.dumps(odd)))
+                check("schedule --from-json: a document in a form that is not known is refused and changes nothing", code2 == 1
+                      and "none of its fields" in json.dumps(out2) and keep2 == [open(p, encoding="utf-8").read() for p in (SCHEDULE, control)], out2)
+        finally:
+            os.environ["APPLYJET_CLOUD_CONTROL"] = CONTROL
         other = write("sched_other.json", json.dumps({"app": "ApplyJet", "kind": "client", "client": {"id": "nora"}, "data": {"settings": {"schedule": {"mode": "auto_submit"}}}}))
         code2, out2 = run_aj("schedule", "--from-json", other)
         check("schedule --from-json: the schedule of a client never becomes the owner's", code2 == 1 and "nora" in json.dumps(out2)
@@ -819,6 +940,14 @@ def test_schedule():
               and [f["id"] for f in out.get("filtered") or []] == ["far"], out.get("filtered"))
         code, out = run_aj("next", "--ignore-schedule")
         check("next --ignore-schedule: still nothing is submitted in prepare mode", (out.get("next") or {}).get("step") == "ready_to_submit", out)
+        for ids in (["r, far"], ["r,", "far"], ["r,far"]):  # shortlist prints them with a comma and a space: also without quotes
+            code, out = run_aj("next", "--only", *ids, "--all")
+            check("next --only: these jobs and no others, within the same rules", [j["id"] for j in out.get("jobs") or []] == ["r"]
+                  and [f["id"] for f in out.get("filtered") or []] == ["far"], out)
+        code, out = run_aj("next", "--only", "far")
+        check("next --only: nothing waiting among these jobs", code == 0 and out.get("next") is None and not out.get("stopped"), out)
+        code, out = run_aj("next", "--only", "r,nobody")
+        check("next --only: a job that is not there is an error, not an empty list", code == 1 and "nobody" in out.get("error", ""), out)
         code, out = run_aj("set", "r", "priority=normal")
         check("set, log: in prepare mode the next step is not apply --submit", out.get("next_step") == "ready_to_submit" and "--submit" not in out.get("hint", ""), out)
         check("set: the priority normal is kept as empty", not tracker.load()["r"].get("priority"))
@@ -937,7 +1066,10 @@ def test_browser():
     resume = write("Alex-Example-TST.docx", "test resume")
     url = lambda n: pathlib.Path(os.path.join(FIX, "forms", n)).as_uri()
     ctx = {"role": "Account Executive", "source": "LinkedIn", "job": world.job_of({"location": "Dublin, Ireland"})}
-    rep, code = AF.run(url("form.html"), p, resume, None, "TestCo", False, False, 0, 30, ctx)
+    try:
+        rep, code = AF.run(url("form.html"), p, resume, None, "TestCo", False, False, 0, 30, ctx)
+    except SystemExit:                                                            # the package is there and its browser is not
+        check("browser: Playwright has no browser yet, form filler test skipped", True); return
     filled = {f["label"][:40]: f.get("value") for f in rep["filled"] if not f.get("error")}
     check("browser: dry run fills the form, exit 0", code == 0 and not rep["submitted"], rep)
     check("browser: resume, names, email, phone filled", {"Alex", "Example", "alex@example.com", "+353 1 555 0100",
@@ -1393,7 +1525,13 @@ def test_kinds():
         check("kinds: the page", got == page, out.stderr[-300:] or {x: got.get(x) for x in page if got.get(x) != page[x]})
 
 
+def saved_settings():
+    """The files in data/settings of this repo and when they were written. The tests have their own folder and touch none of them."""
+    return {f.name: f.stat().st_mtime_ns for f in os.scandir(os.path.join(ROOT, "data", "settings"))}
+
+
 def main():
+    mine = saved_settings()
     tests = [test_open_check, test_tracker, test_state_machine, test_gmail, test_find_import, test_projects,
              test_apply_form, test_small, test_audit_and_migrate, test_profile_codes, test_designations, test_gates_rules,
              test_schedule, test_clock, test_kinds, test_export, test_project_pool_guard, test_same_time, test_sending]
@@ -1409,6 +1547,8 @@ def main():
                 import traceback
                 check(f"{t.__name__} crashed", False, f"{type(e).__name__}: {e}")
                 traceback.print_exc()
+        now = saved_settings()
+        check("the tests change nothing in data/settings of this repo", now == mine, sorted(f for f in {*now, *mine} if now.get(f) != mine.get(f)))
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
     failed = [r for r in RESULTS if not r[1]]

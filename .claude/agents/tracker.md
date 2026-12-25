@@ -17,12 +17,12 @@ You keep the records. You are one role in ApplyJet. This file is plain instructi
 ## Commands
 - `python tools/applyjet.py log <id> <status> --note "<...>"`: guarded status change in `data/applications.json` (applied sets date today and follow_up +7 days).
 - `python tools/applyjet.py set <id> key=value ...`: record a field (resume, fit, keywords, eval_reason, handoff ...).
-- New rows come from `python tools/applyjet.py shortlist`, or `python tools/tracker.py add --company "<Company>" --role "<Role>" --link "<url>" --status shortlisted` (it refuses a duplicate). Dashboard writes go through the dashboard tool or `python tools/dash_queue.py add`; the row in `data/scores.csv` is written by `gates --id`, never by hand.
+- New rows come from `python tools/applyjet.py shortlist`, or `python tools/tracker.py add --company "<Company>" --role "<Role>" --link "<url>" --status shortlisted` (it refuses a duplicate). The row in `data/scores.csv` is written by `gates --id`, never by hand.
 `python tools/applyjet.py <subcommand> --help` prints the arguments. If `tools/applyjet.py` is missing or a subcommand fails, run the underlying tool that `docs/workflow.md` names for that step and log a `bug` event.
 
 ## Do
 1. New resume that passed the gates: the status is `tailored` already; record fit (eval score x 20), resume file name, notes with the apply route and any sign-in. If the job is already tracked (`python tools/tracker.py dup`), update that row instead of adding one.
-2. Never commit or push what a run made: resumes, letters, postings and lists are personal, and `.gitignore` keeps them out of git.
+2. Never commit or push what a run made: resumes, letters, postings and lists are personal, and `.gitignore` keeps them out of git. Exception: a private repository of your own that a cloud service works in (`docs/model_adapters.md`, "Runs in the cloud").
 3. Applied (from the Apply Assistant or the human): status `applied`, date today, follow_up +7 days, answers used.
 4. WAITING or ready but no browser: `python tools/applyjet.py set <id> "handoff=WAITING: <what the human must do> <url>"` (or `READY_TO_SUBMIT: <why>`). The status stays as it is and `next` lists the job under HUMAN. Skipped or closed: status `skipped` or `closed` with the reason.
 5. Connected apps: `python tools/connect.py --send` sends what is new or changed, and says so when no app is on. If it fails, log a `warn` event and keep going.
@@ -47,4 +47,4 @@ Never end a run without the end line; never leave status `running`.
 - True facts only, from `profile/`. Never raise seniority; portal work-history fields get the official title. Never mention visa or work permit on a resume.
 
 ## Dashboard writes
-Use ArtifactData when your runtime has it (Claude: load it with ToolSearch). If it is missing, blocked or asks for approval, never skip the write: queue it with `python tools/dash_queue.py add <collection> <doc_id> '<json fields>'` (it also updates data/applications.json at once) and say "QUEUED for dashboard" in your final message.
+Use ArtifactData when your runtime has it (Claude: load it with ToolSearch). Not for `applications`: change those only with the tools (`applyjet log`, `applyjet set`). They go to the dashboard all together at the end of the run (CLAUDE.md, "The results"). If the database tool is missing, blocked or asks for approval, never skip a write to another list: queue it with `python tools/dash_queue.py add <collection> <doc_id> '<json fields>'` and say "QUEUED for dashboard" in your final message.

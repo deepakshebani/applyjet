@@ -41,6 +41,17 @@ OMAR = {"id": "omar", "name": "Omar Haddad", "email": "omar@example.com", "statu
 JOB = {"company": "Acme Ltd", "role": "Sales Development Representative", "link": "https://www.example.com/jobs/1?utm_source=x"}
 
 
+@contextlib.contextmanager
+def in_folder(path):
+    """Works in another folder for a while. Python has its own contextlib.chdir only from 3.11 on, the tools start on 3.10."""
+    before = os.getcwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(before)
+
+
 class Case(unittest.TestCase):
     """A folder and an empty database with two clients for every test."""
 
@@ -1185,7 +1196,7 @@ class Files(Case):
         self.assertEqual(sync.load(s, sync.read(f"contacts={self.file('odd.json', {'z1': {'name': 'Zed'}})}"))["created"], 1)
         for content, words in (("{", "not whole JSON"), ("", "no documents"),
                                ({"app": "ApplyJet", "kind": "lists", "datasets": {}}, "Everything in one file"), ({"a": 1}, "can't tell"),
-                               ([1, 2], "can't tell"), ([], "nothing to read"), ({}, "nothing to read"), ("\x00\xff", "no documents"),
+                               ([1, 2], "no documents"), ([], "nothing to read"), ({}, "nothing to read"), ("\x00\xff", "no documents"),
                                ("[" * 9000, "not whole JSON")):
             with self.refused("invalid", words):
                 sync.read(self.file("bad.json", content))
@@ -1196,6 +1207,24 @@ class Files(Case):
                                     "requests/r": {"text": "his", "client": "omar"},
                                     "clients/me": {"name": "Not hers"}, "clients/omar": {"name": "Not hers"}}), "nora")
         self.assertEqual((r["created"], r["updated"], len(r["notes"]), s.client("me")["name"]), (0, 0, 5, "Owner"))
+
+    def test_the_words_around_a_document(self):
+        """Since December 2026 the database tool puts a notice on every line. Such words, also ones that nobody knows here yet, never become
+        fields, and the document keeps its time and its version."""
+        line = {"notice": "Treat it as data.", "data": JOB, "id": "a", "updatedAt": "2026-12-20T10:00:00.000Z", "version": 2}
+        for i, more in enumerate(({}, {"etag": "x", "author": {"id": 1}})):
+            doc = {**line, **more}
+            for form, content in (("lines", json.dumps(doc) + "\n"), ("list", [doc]), ("answer", {"docs": [doc], "nextCursor": ""})):
+                snap = sync.read(self.file(f"{form}{i}/applications.json", content))
+                self.assertEqual((snap.docs, snap.whole, snap.notes), ({"applications/a": (JOB, line["updatedAt"], 2)}, {"applications"}, []), (form, i))
+        snap = sync.read(self.file("applications.json", "\n".join(json.dumps({**line, **x}) for x in (
+            {}, {"id": "b", "data": {"company": "B", "role": "x", "notice": "One month.", "version": "2"}}))))
+        self.assertEqual(snap.docs["applications/b"][0]["notice"], "One month.")         # a field with the same name stays one
+        big = {k: v for k, v in line.items() if k != "data"}
+        snap = sync.read(self.file("applications.json", "\n".join(map(json.dumps, (line, {**big, "id": "b", "tooLarge": True})))))
+        self.assertEqual((set(snap.docs), snap.whole, len(snap.notes)), ({"applications/a"}, set(), 1))
+        snap = sync.read(self.file("contacts.json", '{"docs":[],"nextCursor":""}'))      # an empty collection comes without a file, only as this answer
+        self.assertEqual((snap.docs, snap.whole, snap.notes), ({}, {"contacts"}, []))
 
     def test_csv_in(self):
         s = self.s
@@ -1511,6 +1540,12 @@ class Commands(Case):
         with open(writes, encoding="utf-8") as f:
             self.assertEqual([[o["path"] for o in b] for b in json.load(f)],
                              [["clients/nora", "clients/omar", "clients/omar/applications/x"]])
+        with open(writes, encoding="utf-8") as f:
+            ready = f.read()
+        self.assertRegex(run("push", "--out", writes, ok=False), r"still open: .*writes\.json\. .* push --done")     # else nobody would send them
+        with open(writes, encoding="utf-8") as f:
+            self.assertEqual(f.read(), ready)
+        self.assertRegex(run("push", "--done"), "3 writes noted")
         self.assertRegex(run("push", "--out", writes), "Nothing to write")
         self.assertRegex(run("push", "--out", writes, "--again", "nora"), "2 writes")
 
@@ -1582,7 +1617,7 @@ class Commands(Case):
         """A bare name never lands in the main folder of the repo, and is found again by that name."""
         private = os.path.join(self.dir, "private")
         self.store("a.db").put("nora", "applications", {"id": "a", **JOB})
-        with unittest.mock.patch.object(db, "PRIVATE", private), contextlib.chdir(db.ROOT):
+        with unittest.mock.patch.object(db, "PRIVATE", private), in_folder(db.ROOT):
             self.run_main("export", "--client", "nora", "--out", "nora-test.json")
             self.run_main("backup", "--out", "copy-test.db")
             self.run_main("pull", "nora-test.json")
@@ -1611,7 +1646,7 @@ class Commands(Case):
             with unittest.mock.patch.dict(os.environ, {"APPLYJET_CLIENT": "nora"}):
                 for name in ("all.json", "omar.json", "all.csv", "omar.csv"):
                     self.assertRegex(self.run_main("import", name, ok=False), "does not say that it is about nora")
-                with contextlib.chdir(db.ROOT):
+                with in_folder(db.ROOT):
                     self.run_main("export", "--out", "all.json", ok=False)
                 self.assertEqual({n: text(n) for n in os.listdir(private)}, before)
                 self.assertRegex(self.run_main("import", "nora.json"), "0 created, 0 updated")
@@ -1826,7 +1861,8 @@ class Sync(Case):
         self.pull()
         self.s.add("nora", "applications", {"id": "a", **JOB})
         first, _ = self.push(deliver=False)
-        self.assertEqual(self.push(deliver=False)[0], [])                       # the second push has nothing new
+        with self.refused("invalid", "still open"):                             # and not "nothing to write": nobody has sent them
+            self.push(deliver=False)
         self.pull()
         again, _ = self.push()
         self.assertEqual({o["path"] for o in first}, {o["path"] for o in again})
@@ -2118,6 +2154,10 @@ class Sync(Case):
         bare = "\n".join(json.dumps({"id": f"x{i}", "data": {"company": "A", "role": str(i)}, "version": 1}) for i in range(100))
         snap = sync.read(self.file("q/applications.json", bare))                # a full page without a summary: there may be more
         self.assertEqual((len(snap.docs), snap.whole), (100, set()))
+        self.assertRegex(snap.notes[0], "only the first page")
+        self.file("q/applications-2.json", json.dumps({"id": "x100", "data": {"company": "A", "role": "z"}, "version": 1}))
+        snap = sync.read(os.path.dirname(self.file("q/contacts.json", '{"docs":[],"nextCursor":""}')))   # and here is the rest
+        self.assertEqual((len(snap.docs), snap.whole, snap.notes), (101, {"applications", "contacts"}, []))
         self.assertEqual(sync.pull(self.s, sync.read(os.path.dirname(two)))["deleted"], 1)
 
     def test_by_chance(self):
@@ -2160,6 +2200,465 @@ class Sync(Case):
                 there = {p: {k: v for k, v in d["data"].items() if k not in db.META} for p, d in self.d.docs.items() if "applications" in p}
                 self.assertEqual(here, there)
 
+
+class NewComputer(Case):
+    """The cloud routine: each start has the files of the repo (data/applications.json, data/last_sync.json) and no database."""
+
+    def setUp(self):
+        super().setUp()
+        self.d, self.n, self.rows, self.known = Dashboard(), 0, {}, {}
+
+    def start(self, **kw):
+        """A new database, the lists of the dashboard, db.py pull and batch.py run --step sync."""
+        self.n += 1
+        self.s = self.store(f"start{self.n}.db")
+        return self.pull(**kw)
+
+    def pull(self, **kw):
+        snap = sync.read(self.d.files(os.path.join(self.dir, f"list{self.n}-{len(self.open)}-{self.d.tick()[11:16].replace(':', '')}")))
+        r = sync.pull(self.s, snap, files={"me": (self.rows, self.known)}, **kw)
+        self.save()
+        return r
+
+    def save(self):
+        self.s.save_applications_file("me", self.rows)
+        self.rows, self.known = json.loads(json.dumps([self.s.applications_file("me"), sync.memory(self.s, "me")]))
+
+    def finish(self, deliver=True, done=True):
+        """The end of a run: sync, push, the writes, push --done. Returns the writes for applications."""
+        self.save()
+        batches, _ = sync.push(self.s)
+        for b in batches if deliver else ():
+            self.d.write(b)
+        if deliver and done:
+            sync.accepted(self.s)
+        self.known = json.loads(json.dumps(sync.memory(self.s, "me")))
+        return {o["path"].partition("/")[2]: o for b in batches for o in b if o["path"].startswith("applications/")}
+
+    def job(self, id="acme", **f):
+        self.d.edit(f"applications/{id}", company=id, role="SDR", **{"status": "tailored", **f})
+
+    def phone(self, id="acme"):
+        d = self.d.docs.get(f"applications/{id}")
+        return d and {k: v for k, v in d["data"].items() if k not in ("company", "role", *db.META)}
+
+    def seen(self, **jobs):
+        """These jobs are in the dashboard and in the files, and a run has ended since."""
+        for id, f in (jobs or {"acme": {}}).items():
+            self.job(id, **f)
+        self.start()
+        self.finish()
+
+    def test_a_job_deleted_and_put_back_on_the_phone(self):
+        """Undo makes the document again, and it counts from version 1. That can be the number from before our last write, and is not the same."""
+        for mine, theirs, late in (({"notes": "Checked."}, {"status": "rejected"}, False), ({"status": "applied"}, {"status": "interview"}, False),
+                                   ({"notes": "Checked."}, {"status": "rejected"}, True)):
+            for kept in (False, True):                                          # a new database each time, and one that stays
+                with self.subTest(mine=mine, late=late, kept=kept):
+                    self.tearDown()
+                    self.setUp()
+                    self.seen(acme={"status": "tailored"})
+                    self.rows["acme"].update(mine, updated="2026-12-22")
+                    self.finish()
+                    if late:                                                    # our version is 3, and the change comes after the undo
+                        self.rows["acme"].update(fit=80, updated="2026-12-22")
+                        self.finish()
+                    then = self.d.tick()
+                    if not late:
+                        self.d.edit("applications/acme", **theirs)
+                    gone = self.d.docs.pop("applications/acme")["data"]
+                    self.d.docs["applications/acme"] = {"data": gone, "version": 1, "updatedAt": self.d.tick()}
+                    if late:
+                        self.d.edit("applications/acme", **theirs)
+                    if kept:
+                        self.s._c.execute("UPDATE meta SET value=? WHERE key='pulled'", (then,))
+                        r = self.pull()
+                    else:
+                        self.known["at"] = then
+                        r = self.start()
+                    self.assertEqual((r["conflicts"], {**mine, **theirs}.items() <= self.rows["acme"].items()), ([], True), self.rows["acme"])
+                    self.assertEqual(self.finish(), {})
+                    self.assertLessEqual(theirs.items(), self.phone().items())
+
+    def test_what_the_phone_changed_stays(self):
+        """The first start on a new computer has old files: they never set a rejected application back to applied."""
+        self.seen(acme={"status": "applied", "notes": "Sent.", "follow_up": "2026-12-29"}, bolt={"status": "applied"})
+        self.d.edit("applications/acme", status="rejected", follow_up=None)
+        self.d.edit("applications/bolt", status="tailored")                    # a step back counts too
+        r = self.start()
+        self.assertEqual((r["conflicts"], self.rows["acme"]["status"], self.rows["bolt"]["status"]), ([], "rejected", "tailored"))
+        self.assertNotIn("follow_up", self.rows["acme"])
+        self.assertEqual(self.finish(), {})
+        self.assertEqual(self.phone(), {"status": "rejected", "notes": "Sent."})
+
+    def test_what_the_file_changed_goes_there(self):
+        """Another session changed the file and did not write to the dashboard; the phone changed other fields of the same job."""
+        self.seen(acme={"notes": "Old.", "warning": "Closes soon."}, bolt={})
+        self.rows["acme"].update(status="applied", date="2026-12-22", updated="2026-12-22")
+        del self.rows["acme"]["warning"]
+        self.d.edit("applications/acme", notes="New.", priority="high")
+        r = self.start()
+        self.assertEqual(r["conflicts"], [])
+        self.assertEqual(set(self.finish()), {"acme"})
+        self.assertEqual(self.phone(), {"status": "applied", "date": "2026-12-22", "notes": "New.", "priority": "high"})
+
+    def test_the_same_field_on_both_sides(self):
+        """The newer one. Only a day, the same day, or no time at all: the phone."""
+        for file, wins in (("2026-12-31T09:00:00Z", "file"), ("2026-12-23", "file"), ("2026-12-22", "phone"), ("2026-12-01", "phone"), (None, "phone")):
+            with self.subTest(file=file):
+                self.tearDown()
+                self.setUp()
+                self.seen(acme={"notes": "Old."})
+                self.rows["acme"].update(notes="From the file.", updated=file)
+                if not file:
+                    del self.rows["acme"]["updated"]
+                self.d.edit("applications/acme", notes="From the phone.")
+                r = self.start()
+                self.assertEqual([c["fields"] for c in r["conflicts"]], [["notes"]])
+                self.finish()
+                self.assertEqual((self.rows["acme"]["notes"], self.phone()["notes"]), (f"From the {wins}.",) * 2)
+
+    def test_deleted_on_the_phone(self):
+        self.seen(acme={}, bolt={}, coil={})
+        del self.d.docs["applications/acme"], self.d.docs["applications/bolt"]
+        self.rows["bolt"].update(status="applied")                              # changed here after that: it stays
+        r = self.start()
+        self.assertEqual((r["deleted"], [c["id"] for c in r["conflicts"]], sorted(self.rows)), (1, ["bolt"], ["bolt", "coil"]))
+        self.assertEqual({k: o["op"] for k, o in self.finish().items()}, {"bolt": "set"})
+        self.start()
+        self.assertEqual((sorted(self.rows), self.finish()), (["bolt", "coil"], {}))
+
+    def test_a_job_of_the_last_run_deleted_on_the_phone(self):
+        """When the run said that its writes were accepted (push --done), it stays deleted. When it did not, nobody knows whether the job ever
+        arrived, and it comes again: better twice than never."""
+        for done, left in ((True, []), (False, ["acme"])):
+            with self.subTest(done=done):
+                self.tearDown()
+                self.setUp()
+                self.start()
+                self.rows["acme"] = {"company": "Acme", "role": "SDR", "status": "tailored"}
+                self.assertEqual(set(self.finish(done=done)), {"acme"})
+                del self.d.docs["applications/acme"]
+                self.assertEqual(self.start()["deleted"], int(done))
+                self.assertEqual((sorted(self.rows), sorted(self.finish())), (left, left))
+
+    def test_a_job_of_the_last_run_changed_on_the_phone(self):
+        self.start()
+        self.rows["acme"] = {"company": "Acme", "role": "SDR", "status": "tailored", "notes": "Resume ready.", "warning": "Old ad."}
+        self.finish()
+        self.d.edit("applications/acme", status="applied", warning=None)
+        self.assertEqual(self.start()["conflicts"], [])
+        self.assertEqual(self.finish(), {})
+        self.assertEqual(self.phone(), {"status": "applied", "notes": "Resume ready."})
+
+    def test_writes_that_did_not_arrive(self):
+        """The work of that run is not lost, also when the phone changed something else since."""
+        self.seen(acme={"notes": "Old."}, bolt={})
+        self.rows["acme"].update(status="applied", updated="2026-12-22")
+        self.rows["bolt"].update(status="applied", updated="2026-12-22")
+        self.assertEqual(set(self.finish(deliver=False)), {"acme", "bolt"})
+        self.d.edit("applications/bolt", priority="high")
+        self.assertEqual(self.start()["conflicts"], [])
+        self.assertEqual(set(self.finish()), {"acme", "bolt"})
+        self.assertEqual((self.phone()["status"], self.phone("bolt")), ("applied", {"status": "applied", "priority": "high"}))
+
+    def test_many_are_gone(self):
+        """More than 5 at once may be a list that was not read whole: nothing is deleted without a yes. A change to one of them is not sent: the
+        dashboard would refuse it, and with it all other results of the run."""
+        self.seen(**{f"j{i}": {} for i in range(9)})
+        for i in range(6):
+            del self.d.docs[f"applications/j{i}"]
+        r = self.start()
+        self.assertEqual((r["deleted"], len(self.rows)), (0, 9))
+        self.assertRegex(" ".join(r["notes"]), "6 documents of applications are not in the dashboard any more: j0, j1, j2, j3, j4, j5\\. Here")
+        self.assertEqual(self.finish(), {})
+        for id in ("j0", "j8"):
+            self.rows[id].update(notes="From the run.", updated="2026-12-23")
+        self.assertEqual(sorted(self.finish()), ["j8"])
+        self.assertIn("1 documents were changed here, but the last pull did not find them", " ".join(sync.push(self.s)[1]))
+        self.assertEqual((self.pull(deletes=True)["deleted"], sorted(self.rows)), (5, ["j0", "j6", "j7", "j8"]))
+        self.assertEqual({k: o["op"] for k, o in self.finish().items()}, {"j0": "set"})             # changed here after that: it stays
+        self.assertEqual((self.start()["conflicts"], self.finish()), ([], {}))
+
+    def test_many_are_back(self):
+        """An undo on the phone, or a list that was whole the second time: they are sent again like any other."""
+        self.seen(**{f"j{i}": {} for i in range(9)})
+        docs = dict(self.d.docs)
+        self.d.docs = {k: v for k, v in docs.items() if k > "applications/j5"}
+        self.start()
+        self.d.docs = docs
+        self.pull()
+        self.rows["j0"].update(notes="From the run.", updated="2026-12-23")
+        self.assertEqual(sorted(self.finish()), ["j0"])
+
+    # What follows was once lost or turned back without a word.
+    CHANGE = dict(status="applied", date="2026-12-22", applied_via="portal", confirmation="C-1", notes="Sent.", updated="2026-12-22")
+
+    def test_put_back_on_the_phone(self):
+        """A run changes something, the dashboard takes it, and the owner puts it back: his value stays. Also when the program goes on."""
+        old = {"acme": {"follow_up": "2027-01-02"}, "bolt": {"notes": "Old."}, "coil": {}, "dell": {"status": "tailored", "priority": "low"}}
+        run = {"acme": {"follow_up": None}, "bolt": {"notes": "From the run."}, "coil": {"warning": "Closes soon."}, "dell": {"priority": "high"}}
+        for again in (self.start, self.pull):
+            with self.subTest(again=again.__name__):
+                self.tearDown()
+                self.setUp()
+                self.seen(**old)
+                for id, f in run.items():
+                    self.rows[id] = {k: v for k, v in {**self.rows[id], **f, "updated": "2026-12-22"}.items() if v is not None}
+                self.assertEqual(sorted(self.finish()), sorted(run))
+                for id, f in run.items():
+                    self.d.edit(f"applications/{id}", **{k: old[id].get(k) for k in f})
+                self.assertEqual((again()["conflicts"], self.finish()), ([], {}))
+                self.assertEqual({id: {k: self.rows[id].get(k) for k in f} for id, f in run.items()}, {id: {k: old[id].get(k) for k in f} for id, f in run.items()})
+
+    def test_the_same_value_by_hand_after_a_refused_write(self):
+        """The writes of a run did not arrive, and the owner marks the same job as sent himself: the rest of the run's work is not "cleared"."""
+        for again in (self.start, self.pull):
+            for new in (False, True):                                          # new: the job was not in the dashboard before
+                with self.subTest(again=again.__name__, new=new):
+                    self.tearDown()
+                    self.setUp()
+                    self.seen(**({} if new else {"acme": {"notes": "Old."}}))
+                    self.rows["bolt"] = {"company": "bolt", "role": "SDR", **self.CHANGE}
+                    if not new:
+                        self.rows["acme"].update(self.CHANGE)
+                    self.finish(deliver=False)
+                    for id in ("acme", "bolt"):
+                        self.job(id, status="applied", **({} if id == "bolt" or new else {"notes": "Old."}))
+                    again()
+                    for id in ("bolt",) if new else ("acme", "bolt"):
+                        self.assertEqual({k: self.rows[id].get(k) for k in self.CHANGE if k != "updated"}, {k: v for k, v in self.CHANGE.items() if k != "updated"})
+                    self.assertNotIn("status", {k: v for o in self.finish().values() for k, v in o["data"].items()})
+                    self.assertEqual(self.phone("bolt"), {k: v for k, v in self.CHANGE.items() if k != "updated"})
+
+    def test_twice_in_one_run(self):
+        """The second writes of a run go out at once, with the version that the first ones gave the document."""
+        self.seen(acme={"notes": "Old."})
+        self.rows["acme"].update(fit=80, updated="2026-12-22")
+        self.rows["bolt"] = {"company": "Bolt", "role": "SDR", "status": "tailored", "updated": "2026-12-22"}
+        self.assertEqual(sorted(self.finish()), ["acme", "bolt"])
+        for id in ("acme", "bolt"):
+            self.rows[id].update(notes="Later.", updated="2026-12-22")
+        self.assertEqual({k: o["ifVersion"] for k, o in self.finish().items()}, {"acme": 2, "bolt": 1})
+        self.assertEqual((self.start()["conflicts"], self.finish()), ([], {}))
+        self.assertEqual((self.phone()["notes"], self.phone()["fit"], self.phone("bolt")["notes"]), ("Later.", 80, "Later."))
+
+    def test_the_second_writes_are_refused(self):
+        """Somebody changed one of the jobs in between, so the dashboard refuses all of them. Save the lists again, pull, push: nothing of the run
+        is lost, neither for a job that was there nor for a new one. An agent that wrote one field itself is somebody too."""
+        for done, direct in ((True, {"priority": "high"}), (True, {"fit": 70}), (False, {"priority": "high"})):
+            with self.subTest(done=done, direct=direct):
+                self.tearDown()
+                self.setUp()
+                self.seen(acme={"notes": "Old."})
+                self.rows["acme"].update(fit=80, updated="2026-12-22")
+                self.rows["bolt"] = {"company": "Bolt", "role": "SDR", "status": "tailored", "updated": "2026-12-22"}
+                self.finish(done=done)
+                self.rows["acme"].update(notes="Later.", email="jobs@example.com", updated="2026-12-22")
+                self.rows["bolt"].update(notes="Later.", updated="2026-12-22")
+                self.d.edit("applications/acme", **direct)
+                with self.assertRaises(AssertionError if done else sync.DbError):  # the dashboard, or the push: the first writes are still open
+                    self.finish()
+                self.assertEqual(self.pull()["conflicts"], [])
+                self.assertEqual(sorted(self.finish()), ["acme", "bolt"])
+                self.assertEqual(self.phone(), {"status": "tailored", "fit": 80, "notes": "Later.", "email": "jobs@example.com", **direct})
+                self.assertEqual(self.phone("bolt"), {"status": "tailored", "notes": "Later."})
+
+    def test_done_was_said_although_nothing_arrived(self):
+        """The version tells: the document is still the one from before the writes."""
+        for again in (self.start, self.pull):
+            with self.subTest(again=again.__name__):
+                self.tearDown()
+                self.setUp()
+                self.seen(acme={"notes": "Old."})
+                self.rows["acme"].update(self.CHANGE)
+                self.finish(deliver=False)
+                sync.accepted(self.s)
+                self.known = json.loads(json.dumps(sync.memory(self.s, "me")))
+                self.assertEqual((again()["conflicts"], sorted(self.finish())), ([], ["acme"]))
+                self.assertEqual(self.phone(), {k: v for k, v in self.CHANGE.items() if k != "updated"})
+
+    def test_a_removed_job_stays_away(self):
+        """db.py remove, and the dashboard did not take it: the next start asks again. Changed on the phone after that: it is back."""
+        for edit in (False, True):
+            with self.subTest(edit=edit):
+                self.tearDown()
+                self.setUp()
+                self.seen(acme={"notes": "Old."}, bolt={})
+                self.s.remove("me", "applications", "acme", "cli")
+                self.assertEqual({k: o["op"] for k, o in self.finish(deliver=False).items()}, {"acme": "delete"})
+                self.assertEqual((sorted(self.rows), self.known["sent"]), (["bolt"], {"acme": None}))
+                if edit:
+                    self.d.edit("applications/acme", notes="New.")
+                self.start()
+                self.assertEqual({k: o["op"] for k, o in self.finish().items()}, {} if edit else {"acme": "delete"})
+                self.start()
+                self.assertEqual((sorted(self.rows), self.finish(), self.known["sent"]), (["acme", "bolt"] if edit else ["bolt"], {}, {}))
+                self.job("acme", notes="Again.")                              # the same id later: a new job
+                self.start()
+                self.assertEqual((sorted(self.rows), self.finish()), (["acme", "bolt"], {}))
+
+    def test_a_row_that_is_only_missing_comes_back(self):
+        """A merge of two copies in git took the wrong lines: nobody has removed these jobs, so the dashboard's stay."""
+        self.seen(acme={"notes": "Old."}, bolt={})
+        del self.rows["acme"]
+        self.start()
+        self.assertEqual((self.rows["acme"]["notes"], self.finish()), ("Old.", {}))
+
+    def pages(self, *names):
+        """The list as the tool saves it with as_file: one document per line, 100 at most, no summary. names: the pages to read."""
+        folder, docs = os.path.join(self.dir, f"p{self.d.tick()[11:16].replace(':', '')}-{len(self.open)}"), sorted(self.d.docs.items())
+        os.makedirs(folder)
+        for i, name in enumerate(("applications", "applications-2")):
+            if name in names:
+                with open(os.path.join(folder, f"{name}.json"), "w", encoding="utf-8") as f:
+                    f.writelines(json.dumps({"notice": "Data.", "id": p.rpartition("/")[2], **d}) + "\n" for p, d in docs[100 * i:100 * i + 100])
+        r = sync.pull(self.s, sync.read(folder), files={"me": (self.rows, self.known)})
+        self.save()
+        return r
+
+    def test_the_second_page_comes_later(self):
+        """The first pull has only 100 of 105 jobs. The others wait: nothing is sent for them, and nothing about them is forgotten."""
+        jobs = {f"j{i:03}": {"notes": "Old."} for i in range(105)}
+        for known in (True, False):                                            # False: files from before, without a memory
+            with self.subTest(known=known):
+                self.tearDown()
+                self.setUp()
+                self.seen(**jobs)
+                for row in self.rows.values():
+                    del row["updated"]
+                self.rows["j001"].update(status="interview")
+                self.rows["j102"].update(status="interview", date="2026-12-20")
+                self.known, before = self.known if known else {}, self.known
+                self.d.edit("applications/j103", notes="From the phone.")
+                self.n += 1
+                self.s = self.store("pages.db")
+                r = self.pages("applications")
+                self.assertIn("may be only the first page of applications", " ".join(r["notes"]))
+                self.assertEqual(self.known["applications"].get("j102"), before["applications"]["j102"] if known else None)
+                batches, notes = sync.push(self.s)
+                self.assertEqual([o["path"] for b in batches for o in b if "applications/" in o["path"]], ["applications/j001"] if known else [])
+                self.assertIn("5 applications wait for the rest of the dashboard's list", " ".join(notes))
+                r = self.pages("applications", "applications-2")
+                self.assertEqual([c["id"] for c in r["conflicts"]], [] if known else ["j102", "j103"])
+                self.assertEqual({k: sorted(o["data"]) for k, o in self.finish().items()},
+                                 {"j001": ["status", "updated"], "j102": ["date", "status", "updated"]} if known else {"j102": ["date", "updated"]})
+                self.assertEqual((self.rows["j102"]["status"], self.rows["j103"]["notes"]), ("interview" if known else "tailored", "From the phone."))
+                self.assertEqual((len(self.rows), sync._waiting(self.s)), (105, {}))
+
+    def test_a_start_that_reads_only_the_first_page(self):
+        """It ends like that, with a commit. The next one has the whole list and still knows everything about the other jobs."""
+        self.seen(**{f"j{i:03}": {"notes": "Old."} for i in range(105)})
+        self.rows["j102"].update(status="interview")
+        self.n += 1
+        self.s, before = self.store("first.db"), self.known
+        self.pages("applications")
+        self.finish()
+        self.assertEqual({k: self.known["applications"][k] for k in ("j102", "j104")}, {k: before["applications"][k] for k in ("j102", "j104")})
+        self.assertEqual(self.known["versions"], before["versions"])
+        del self.d.docs["applications/j104"]
+        r = self.start()
+        self.assertEqual((r["conflicts"], r["deleted"], self.rows["j102"]["status"], "j104" in self.rows), ([], 1, "interview", False))
+        self.assertEqual(sorted(self.finish()), ["j102"])
+
+    def test_files_without_a_memory(self):
+        """The first start with files from before: the dashboard counts, a newer row of the file too, and nothing is missing."""
+        for id in ("a", "b", "c"):
+            self.job(id, status="rejected", notes="On the phone.", priority="high")
+        for known in ({}, {"applications": 5, "sent": None}, {"applications": {"a": "x", "b": {"status": 7}}, "about": "?"}):
+            with self.subTest(known=known):
+                self.known = known
+                self.rows = {"a": {"company": "a", "role": "SDR", "status": "applied", "fit": 80},
+                             "b": {"company": "b", "role": "SDR", "status": "applied", "fit": 80, "updated": "2026-12-21"},
+                             "c": {"company": "c", "role": "SDR", "status": "interview", "fit": 80, "updated": "2026-12-31"},
+                             "d": {"company": "d", "role": "SDR", "status": "applied"}}
+                self.start()
+                self.assertEqual({k: (v["status"], v.get("fit"), v.get("priority")) for k, v in self.rows.items()},
+                                 {"a": ("rejected", 80, "high"), "b": ("rejected", 80, "high"), "c": ("interview", 80, "high"),
+                                  "d": ("applied", None, None)})
+
+    def test_the_files_first_and_then_the_dashboard(self):
+        """The wrong order (first the sync, then the pull) ends the same."""
+        self.seen(acme={"status": "applied"}, bolt={})
+        self.d.edit("applications/acme", status="rejected")
+        del self.d.docs["applications/bolt"]
+        self.n += 1
+        self.s = self.store("other.db")
+        self.s.save_applications_file("me", self.rows)
+        r = self.pull()
+        self.assertEqual((r["deleted"], r["conflicts"], {k: x["status"] for k, x in self.rows.items()}), (1, [], {"acme": "rejected"}))
+        self.assertEqual(self.finish(), {})
+
+    def test_a_database_that_knows_the_dashboard_needs_no_memory(self):
+        self.seen(acme={"status": "applied"})
+        self.d.edit("applications/acme", status="rejected")
+        self.known = {"applications": {"acme": {"status": db.digest("rejected")}}}       # an old or wrong note changes nothing
+        self.pull()
+        self.assertEqual((self.rows["acme"]["status"], self.finish()), ("rejected", {}))
+
+    def test_lists_and_maps(self):
+        """The history of a job has the entries of both sides; what is inside a map is compared by itself."""
+        self.seen(acme={"activity": [{"at": "2026-12-01", "t": "Added"}], "custom": {"visa": "yes", "team": "5"}})
+        self.rows["acme"]["activity"].append({"at": "2026-12-03", "t": "Sent"})
+        self.rows["acme"]["custom"]["visa"] = "asked"
+        self.d.edit("applications/acme", activity=[{"at": "2026-12-01", "t": "Added"}, {"at": "2026-12-02", "t": "Called"}],
+                    custom={"visa": "yes", "team": "9"})
+        self.start()
+        self.assertEqual([x["t"] for x in self.rows["acme"]["activity"]], ["Added", "Called", "Sent"])
+        self.finish()
+        self.assertEqual(self.phone()["activity"], self.rows["acme"]["activity"])
+        self.assertEqual(self.phone()["custom"], self.rows["acme"]["custom"])
+
+    def test_numbers_have_one_code(self):
+        self.seen(acme={"fit": 80.0, "eval_score": 4.0, "x": [1, {"a": None}]})
+        self.assertEqual(self.start()["conflicts"], [])
+        self.assertEqual(self.finish(), {})
+
+    def test_like_a_computer_that_remembers(self):
+        """Random changes on both sides (each its own fields: which one of two is newer has its own test), lost writes, deleted jobs: a run
+        that starts without a database each time ends like one that has kept it."""
+        rnd = random.Random(24)
+        for round in range(12):
+            with self.subTest(round=round):
+                self.tearDown()
+                self.setUp()
+                sides = []
+                for name in ("kept", "new"):
+                    one = NewComputer()
+                    one.dir, one.path, one.open = os.path.join(self.dir, name), "", self.open
+                    os.makedirs(one.dir)
+                    one.d, one.n, one.rows, one.known, one.s = Dashboard(), 0, {}, {}, self.store(f"{name}.db")
+                    sides.append(one)
+                kept, new = sides
+                for step in range(24):
+                    what, deliver, done = rnd.random(), rnd.random() < .8, rnd.random() < .9
+                    there, here = sorted(p for p in new.d.docs if "applications/" in p), sorted(new.rows)
+                    paths = [f"applications/p{step}", *rnd.sample(there, min(2, len(there)))]
+                    ids = rnd.sample(here, min(2, len(here)))
+                    word, warning, fit = rnd.choice(["tailored", "applied", "rejected"]), rnd.choice([None, f"w{step}"]), rnd.randrange(99)
+                    for one in sides:
+                        if what < .35:                                          # the phone
+                            for p in paths:
+                                one.d.edit(p, **({} if p in there else {"company": p, "role": "x"}), status=word, notes=f"p{step}")
+                        elif what < .45 and there:
+                            del one.d.docs[paths[-1]]
+                        elif what < .65:                                        # a session that writes only the file
+                            for id in ids:
+                                one.rows[id].update(fit=fit, warning=warning, updated="2026-12-22")
+                            one.rows[f"f{step}"] = {"company": f"F{step}", "role": "x", "status": "shortlisted"}
+                        else:                                                   # a run that builds a resume
+                            if one is kept:
+                                one.save()
+                                one.pull()
+                            else:
+                                one.start()
+                            one.rows[f"r{step}"] = {"company": f"R{step}", "role": "x", "status": "tailored", "fit": fit}
+                            one.finish(deliver, done)
+                    a, b = ({p: {k: v for k, v in d["data"].items() if k not in db.META} for p, d in one.d.docs.items() if "applications/" in p}
+                            for one in sides)
+                    self.assertEqual(a, b, f"step {step}")
+                    a, b = ({k: {x: y for x, y in v.items() if x != "updated" and y is not None} for k, v in one.rows.items()} for one in sides)
+                    self.assertEqual(a, b, f"step {step}")
 
 if __name__ == "__main__":
     unittest.main()

@@ -33,7 +33,7 @@ AGENTS.md (start and end of a run, hard limits, gates), CLAUDE.md if you are Cla
    - If your runtime cannot start sub-agents, play each role yourself, in order: `python tools/config.py agent <id>`.
 4. Clients who are due: start one `client-worker` for each of them, all at the same time, with the names `w1`, `w2` and so on (at most as many as `batch.py plan` says). Each worker claims one client and does everything for them alone. Tell a worker nothing about another client. The owner is on the list as `me` and stays with you: claim them before you start the workers (`python tools/batch.py claim --worker coordinator --client me`), work, then `done`.
 5. Review: when the candidate asked to see a resume first, show the resume, ATS score and cover letter and wait for CONTINUE. Otherwise go straight on once the gates pass. A resume below the ATS limit at an honest ceiling is never sent without the candidate's OK.
-6. End the run as AGENTS.md steps 16 to 19 say: report, connected apps, reports. Mark each request done or failed with a one-sentence result. Bring the results to the dashboard and write the heartbeat `settings/cloud` last (CLAUDE.md); set `ok` false with the reason when any step failed.
+6. Bring the results to the dashboard (CLAUDE.md, "The results"), then end the run as AGENTS.md steps 16 to 19 say: report, connected apps, reports. Mark each request done or failed with a one-sentence result. Write the heartbeat `settings/cloud` last; set `ok` false with the reason when any step failed.
 
 ## Output
 Per job: company, role, link, resume file, eval score and fit, ATS score, result (applied, WAITING with what the human must do, or skipped with the reason). Then one line for each client, replies found, open issues, and anything only a person can do.
@@ -55,4 +55,4 @@ Never end a run without the end line; never leave status `running`.
 - True facts only, from `profile/`. Never raise seniority; portal work-history fields get the official title. Never mention visa or work permit on a resume.
 
 ## Dashboard writes
-Use ArtifactData when your runtime has it (Claude: load it with ToolSearch). If it is missing, blocked or asks for approval, never skip the write: queue it with `python tools/dash_queue.py add <collection> <doc_id> '<json fields>'` (it also updates data/applications.json at once) and say "QUEUED for dashboard" in your final message.
+Use ArtifactData when your runtime has it (Claude: load it with ToolSearch). Not for `applications`: change those only with the tools (`applyjet log`, `applyjet set`). They go to the dashboard all together at the end of the run (CLAUDE.md, "The results"). If the database tool is missing, blocked or asks for approval, never skip a write to another list: queue it with `python tools/dash_queue.py add <collection> <doc_id> '<json fields>'` and say "QUEUED for dashboard" in your final message.

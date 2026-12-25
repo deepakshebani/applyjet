@@ -659,7 +659,10 @@ def as_worker():
     if C.client() == "me":
         return ""
     name = os.environ.get("APPLYJET_WORKER")
-    return f" --worker {name if re.fullmatch(r'[\w.:-]+', name) else json.dumps(name, ensure_ascii=False)}" if name else " --worker <your worker name>"
+    if not name:
+        return " --worker <your worker name>"
+    plain = re.fullmatch(r"[\w.:-]+", name)  # not inside the f-string: before Python 3.12 a backslash there stops every tool
+    return f" --worker {name if plain else json.dumps(name, ensure_ascii=False)}"
 
 
 def unsure(mark):
